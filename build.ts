@@ -6,7 +6,7 @@ await Promise.all([
     bundle: true,
     platform: 'node',
     format: 'esm',
-    target: 'node24',
+    target: 'node26',
     outfile: 'dist/installer.js',
     banner: {
       // Bundled CJS deps (e.g. yaml) call require(), which ESM lacks.
@@ -22,7 +22,7 @@ await Promise.all([
     bundle: true,
     platform: 'node',
     format: 'cjs',
-    target: 'node24',
+    target: 'node26',
     outfile: 'dist/launcher.cjs',
     banner: {
       js: '#!/usr/bin/env node',

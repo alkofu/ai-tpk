@@ -7,7 +7,8 @@ required CI checks have passed. Follow every step below in order. All Bash comma
 `~/.claude/references/bash-style.md`.
 
 **Note for DM:** Steps that perform write operations (destructive git commands, merge operations)
-must be delegated to Bitsmith per the DM delegation policy. Those steps are marked below.
+are marked below. When DM is orchestrating, delegate them to Bitsmith per the DM delegation
+policy. Otherwise, execute them directly, one command per Bash call.
 
 ## Step 1 — Run preflight checks
 
@@ -92,14 +93,14 @@ Interpret the exit code:
 - **Any other non-zero exit:** Abort with: "Unexpected error while checking CI status
   (exit code: `<code>`). Run `gh pr checks` manually to investigate."
 
-## Step 5 — Squash-merge the PR [write operation — delegate to Bitsmith]
+## Step 5 — Squash-merge the PR [write operation — delegate to Bitsmith when DM is orchestrating]
 
-Delegate to Bitsmith to run: `gh pr merge <pr-number> --squash --delete-branch`
+Run: `gh pr merge <pr-number> --squash --delete-branch`
 
 `--delete-branch` deletes the remote branch after merge. The local branch and worktree are
 cleaned up by `/merged` in Step 6.
 
-(Per DM delegation policy, write operations must not be executed directly by the DM.)
+(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
 
 Interpret the result:
 

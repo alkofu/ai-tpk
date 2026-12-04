@@ -7,8 +7,9 @@ branch to remove, then performs the cleanup (prompting only when multiple candid
 found). Follow every step below in order. All Bash commands must follow
 `~/.claude/references/bash-style.md`.
 
-**Note for DM:** Steps that perform write operations (destructive git commands) must be
-delegated to Bitsmith per the DM delegation policy. Those steps are marked below.
+**Note for DM:** Steps that perform write operations (destructive git commands) are marked
+below. When DM is orchestrating, delegate them to Bitsmith per the DM delegation policy.
+Otherwise, execute them directly, one command per Bash call.
 
 ## Step 0 — Check session context
 
@@ -92,47 +93,47 @@ worktree will destroy the cwd and cause all subsequent commands to fail.
 
 All remaining steps (3 through 6) must execute with `<main-path>` as the working directory.
 
-## Step 3 — Remove the worktree [write operation — delegate to Bitsmith]
+## Step 3 — Remove the worktree [write operation — delegate to Bitsmith when DM is orchestrating]
 
-Delegate to Bitsmith to run (from `<main-path>`): `git worktree remove --force <worktree-path>`
+Run (from `<main-path>`): `git worktree remove --force <worktree-path>`
 
 The `--force` flag is used because the PR is already merged — any uncommitted local changes
 in the worktree are expendable.
 
-(Per DM delegation policy, write operations must not be executed directly by the DM.)
+(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
 
 If the command fails, report the error to the user and abort. Do not continue to later steps.
 
-## Step 4 — Delete the local branch [write operation — delegate to Bitsmith]
+## Step 4 — Delete the local branch [write operation — delegate to Bitsmith when DM is orchestrating]
 
 **If `<branch>` is `(detached HEAD)`:** Skip this step entirely. There is no branch to delete.
 Print: "Skipping branch deletion — worktree was in detached HEAD state."
 
-**Otherwise:** Delegate to Bitsmith to run (from `<main-path>`): `git branch -D <branch>`
+**Otherwise:** Run (from `<main-path>`): `git branch -D <branch>`
 
-(Per DM delegation policy, write operations must not be executed directly by the DM.)
+(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
 
 If the command fails (e.g., the branch was already deleted or does not exist locally), report
 the failure as a warning but do not abort — continue to Step 5.
 
-## Step 5 — Checkout main [write operation — delegate to Bitsmith]
+## Step 5 — Checkout main [write operation — delegate to Bitsmith when DM is orchestrating]
 
-Delegate to Bitsmith to run (from `<main-path>`): `git checkout main`
+Run (from `<main-path>`): `git checkout main`
 
-(Per DM delegation policy, write operations must not be executed directly by the DM.)
+(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
 
 If this fails, report the error and abort.
 
-## Step 6 — Pull latest from origin [write operation — delegate to Bitsmith]
+## Step 6 — Pull latest from origin [write operation — delegate to Bitsmith when DM is orchestrating]
 
-Delegate to Bitsmith to run (from `<main-path>`): `git pull origin main`
+Run (from `<main-path>`): `git pull origin main`
 
-(Per DM delegation policy, write operations must not be executed directly by the DM.)
+(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
 
 If this fails, report the error but do not treat it as fatal — the local checkout is already
 on `main`.
 
-## Step 6a — Auto-clean session plan files
+## Step 6a — Auto-clean session plan files [write operation — delegate to Bitsmith when DM is orchestrating]
 
 Check whether `SESSION_TS` is present in your conversation memory.
 
@@ -151,13 +152,13 @@ List files matching the session timestamp in the plan directory:
 If no files match (command produces no output or the directory does not exist), skip
 this step silently and proceed to Step 7.
 
-If matching files exist, delegate to Bitsmith to delete each file using `rm` (one call
-per file, not chained). Do not prompt the user. Do not mention or touch any files that
-do not match `{SESSION_TS}-*`.
+If matching files exist, delete each file using `rm` (one call per file, not chained);
+when DM is orchestrating, delegate these deletions to Bitsmith. Do not prompt the user. Do not
+mention or touch any files that do not match `{SESSION_TS}-*`.
 
 Store the list of deleted file names for use in Step 7's summary.
 
-(Per DM delegation policy, file deletions must be delegated to Bitsmith.)
+(When DM is orchestrating, file deletions must be delegated to Bitsmith.)
 
 ## Step 7 — Report final summary
 

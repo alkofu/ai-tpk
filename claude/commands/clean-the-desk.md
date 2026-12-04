@@ -5,8 +5,9 @@ description: Delete local branches whose PRs have been merged, and remove their 
 You are cleaning up stale local branches and their associated worktrees. Follow every step below
 in order. All Bash commands must follow `~/.claude/references/bash-style.md`.
 
-**Note for DM:** Steps that perform write operations (file edits, destructive git commands) must
-be delegated to Bitsmith per the DM delegation policy. Those steps are marked below.
+**Note for DM:** Steps that perform write operations (file edits, destructive git commands) are
+marked below. When DM is orchestrating, delegate them to Bitsmith per the DM delegation policy.
+Otherwise, execute them directly, one command per Bash call.
 
 **Known limitation:** `--limit 1000` captures at most the 1000 most-recently merged PRs.
 Branches from PRs merged long ago may not appear in the list and will not be cleaned up.
@@ -54,21 +55,21 @@ Ask the user: "Proceed with deletion? (yes/no)"
 
 If the user answers anything other than `yes`, abort without making any changes.
 
-## Step 3 — Remove worktrees [write operation — delegate to Bitsmith]
+## Step 3 — Remove worktrees [write operation — delegate to Bitsmith when DM is orchestrating]
 
-For each entry in `.worktrees_to_remove`, delegate to Bitsmith to run:
+For each entry in `.worktrees_to_remove`, run:
 `git worktree remove --force {path}`
 
-(Per DM delegation policy, write operations must not be executed directly by the DM.)
+(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
 
 Report each removal as it completes.
 
-## Step 4 — Delete stale branches [write operation — delegate to Bitsmith]
+## Step 4 — Delete stale branches [write operation — delegate to Bitsmith when DM is orchestrating]
 
-For each branch in `.branches_to_delete`, delegate to Bitsmith to run:
+For each branch in `.branches_to_delete`, run:
 `git branch -D {branch}`
 
-(Per DM delegation policy, write operations must not be executed directly by the DM.)
+(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
 
 If the command fails (e.g., because the branch is still checked out somewhere), treat it as a
 skip — do not treat it as a fatal error. Note the branch as skipped.

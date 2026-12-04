@@ -6,8 +6,9 @@ You are rebasing the current PR branch onto the latest `main` and force-pushing 
 in sync. Follow every step below in order. All Bash commands must follow
 `~/.claude/references/bash-style.md`.
 
-**Note for DM:** Steps that perform write operations (file edits, destructive git commands) must
-be delegated to Bitsmith per the DM delegation policy. Those steps are marked below.
+**Note for DM:** Steps that perform write operations (file edits, destructive git commands) are
+marked below. When DM is orchestrating, delegate them to Bitsmith per the DM delegation policy.
+Otherwise, execute them directly, one command per Bash call.
 
 ## Step 1 — Run preflight checks
 
@@ -48,15 +49,15 @@ Run: `git status --porcelain`
 If the output is non-empty, abort immediately and tell the user: "Working tree is dirty. Commit
 or stash your changes before syncing."
 
-## Step 5 — Rebase onto refs/remotes/origin/main and force-push [write operation — delegate to Bitsmith]
+## Step 5 — Rebase onto refs/remotes/origin/main and force-push [write operation — delegate to Bitsmith when DM is orchestrating]
 
-Delegate Steps 5.1 through 5.3 to Bitsmith as a single atomic task. Bitsmith runs the rebase, inline-executes `/resolve-conflicts` if conflicts occur, and then runs the force-push. **Bitsmith must not report success until the force-push has completed and `origin/<branch>` points at the new local HEAD.** If any sub-step aborts, the whole task aborts — Bitsmith reports the specific abort cause (rebase-abort, resolve-conflicts-abort, or push-failure) so DM can surface the correct message to the user.
+Run Steps 5.1 through 5.3 as a single atomic task; when DM is orchestrating, delegate the whole task to Bitsmith. The executor (Bitsmith when delegated, otherwise the session itself) runs the rebase, inline-executes `/resolve-conflicts` if conflicts occur, and then runs the force-push. **The executor must not report success until the force-push has completed and `origin/<branch>` points at the new local HEAD.** If any sub-step aborts, the whole task aborts — the executor reports the specific abort cause (rebase-abort, resolve-conflicts-abort, or push-failure) so the correct message can be surfaced to the user.
 
 (`refs/remotes/origin/main` is used instead of the `origin/main` shorthand to avoid resolution ambiguity when a local branch named `main` exists.)
 
-(Per DM delegation policy, write operations must not be executed directly by the DM.)
+(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
 
-**Bitsmith completion contract for Step 5:** Success is defined as `git rev-parse origin/<branch>` equalling `git rev-parse HEAD` after the push completes. Bitsmith must not treat `git rebase`'s `Successfully rebased and updated refs/heads/<branch>` message as task completion — that message signals only that sub-step 5.1 completed. The task is complete only when sub-step 5.3 has verified the remote is at the new HEAD. Any intermediate sub-step completion is not a completion signal for the delegated task.
+**Completion contract for Step 5:** Success is defined as `git rev-parse origin/<branch>` equalling `git rev-parse HEAD` after the push completes. The executor must not treat `git rebase`'s `Successfully rebased and updated refs/heads/<branch>` message as task completion — that message signals only that sub-step 5.1 completed. The task is complete only when sub-step 5.3 has verified the remote is at the new HEAD. Any intermediate sub-step completion is not a completion signal for the delegated task.
 
 **Step 5.1** — Run: `git rebase refs/remotes/origin/main`
 
@@ -79,11 +80,11 @@ If `/resolve-conflicts` completes successfully, proceed to Step 5.3.
 
 Run: `git push --force-with-lease origin <branch>`
 
-If the push fails (e.g., lease rejected because the remote has new commits), abort the whole task and report to DM: "Force-push failed. The remote has changes not present locally. Run `git fetch origin` and retry `/sync-pr`." Do not report success.
+If the push fails (e.g., lease rejected because the remote has new commits), abort the whole task and report: "Force-push failed. The remote has changes not present locally. Run `git fetch origin` and retry `/sync-pr`." Do not report success.
 
-If the push succeeds, verify remote is at the new HEAD by running: `git rev-parse origin/<branch>` and `git rev-parse HEAD` (as two separate Bash calls per `~/.claude/references/bash-style.md`). If the two SHAs match, report success to DM. If they differ, abort and report: "Push reported success but `origin/<branch>` does not match local HEAD. Do not retry — investigate manually."
+If the push succeeds, verify remote is at the new HEAD by running: `git rev-parse origin/<branch>` and `git rev-parse HEAD` (as two separate Bash calls per `~/.claude/references/bash-style.md`). If the two SHAs match, report success. If they differ, abort and report: "Push reported success but `origin/<branch>` does not match local HEAD. Do not retry — investigate manually."
 
-After Bitsmith reports success, DM prints to the user: "Branch `<branch>` rebased on `main` and force-pushed. PR is up to date."
+After the executor reports success, print to the user: "Branch `<branch>` rebased on `main` and force-pushed. PR is up to date."
 
 ## Step 6 — Advisory: refresh the PR description if needed
 

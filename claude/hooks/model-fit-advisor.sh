@@ -88,11 +88,28 @@ When unsure between two tiers on either axis, pick the higher one. \
 Respond with exactly one line: <model tier>:<effort tier>:<reason in at most 15 words>. No other text."
 
 # --bare is avoided because it skips keychain/OAuth login; hooks, tools and MCP are disabled instead
-VERDICT=$(MODEL_FIT_ADVISOR_CHILD=1 claude -p --model haiku \
+# The call is killed after CLASSIFIER_TIMEOUT seconds so the hook exits within its own limit. Polling replaces a
+# timeout command because macOS does not ship one, and it starts no watchdog process that would need cleaning up.
+CLASSIFIER_TIMEOUT=20
+VERDICT_FILE=$(mktemp) || exit 0
+MODEL_FIT_ADVISOR_CHILD=1 claude -p --model haiku \
   --settings '{"disableAllHooks":true}' --strict-mcp-config --tools "" \
   --system-prompt "$SYSTEM_PROMPT" \
   "Task: ${PROMPT}" \
-  </dev/null 2>/dev/null || true)
+  </dev/null >"$VERDICT_FILE" 2>/dev/null &
+CLASSIFIER_PID=$!
+DEADLINE=$((SECONDS + CLASSIFIER_TIMEOUT))
+while kill -0 "$CLASSIFIER_PID" 2>/dev/null; do
+  if ((SECONDS >= DEADLINE)); then
+    kill "$CLASSIFIER_PID" 2>/dev/null || true
+    rm -f "$VERDICT_FILE"
+    exit 0
+  fi
+  sleep 0.2
+done
+wait "$CLASSIFIER_PID" 2>/dev/null || true
+VERDICT=$(cat "$VERDICT_FILE" 2>/dev/null || true)
+rm -f "$VERDICT_FILE"
 
 # Whitespace and case are tolerated around both colons; the effort tier is optional so that a model-only verdict
 # still parses and keeps the model-tier check working.

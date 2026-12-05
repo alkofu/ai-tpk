@@ -91,8 +91,10 @@ for (const refPair of parsed) {
     // New branch push.
     rangeArgs = [localSha, '--not', '--remotes'];
   } else {
-    // Incremental push.
-    rangeArgs = [`${remoteSha}..${localSha}`];
+    // Incremental push, including a force-push after a rebase. Commits already
+    // on a remote branch (e.g. trunk commits a rebase pulled in) are already
+    // published, so this push does not introduce them; only new commits are checked.
+    rangeArgs = [`${remoteSha}..${localSha}`, '--not', '--remotes'];
   }
 
   tuples.push({ rangeArgs, refPair });

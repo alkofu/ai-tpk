@@ -1,5 +1,5 @@
 ---
-description: Sync the current PR branch with main, wait for CI checks, squash-merge, and chain into /merged cleanup
+description: Sync the current PR branch with main, wait for CI checks, squash-merge (bottom-up through its gh stack when stacked), and chain into /merged cleanup
 ---
 
 You are squash-merging the current PR branch after ensuring it is in sync with `main` and all
@@ -34,6 +34,42 @@ and tell the user: "No open PR found for branch `<branch>`. Open a PR first with
 
 If a PR is found, print its number and title as confirmation before continuing. Store the
 parsed fields for use in later steps: `<pr-number>`, `<mergeStateStatus>`.
+
+## Step 2.5 — Detect a gh stack
+
+If `gh stack` is not installed (`gh stack --help` exits non-zero), treat the branch as unstacked and go to Step 3.
+
+Otherwise run: `gh stack view --json | jq -r '.branches[].name'`
+
+- If the command exits non-zero or `<branch>` is not in the output → unstacked. Go to Step 3 and follow Steps 3–6 as written.
+- If `<branch>` is listed → stacked. Follow **Stacked flow** below instead of Steps 3–6. **Never run `gh pr merge` on a stacked PR:** squash-merging a PR from the middle of a stack merges its parents' commits into `main` under its own title and leaves the PRs below it orphaned.
+
+## Stacked flow
+
+A stacked PR can only merge together with every unmerged PR below it. `gh stack merge <pr-number>` merges all of them, bottom-up, into `main` in one all-or-nothing operation.
+
+**S1 — Collect the merge range.** Run: `gh stack view --json | jq -c '[.branches[] | select(.isMerged | not) | {name, pr: .pr.number}]'`. The list is ordered bottom to top. The merge range `<range>` is every entry from the bottom up to and including `<branch>`. `<above>` is every entry after `<branch>`. If any entry in `<range>` has no PR, abort: "Branch `<name>` in the stack has no PR. Run `gh stack submit --auto` first."
+
+**S2 — Confirm the range.** If `<range>` contains more than one PR, list them (number and title, bottom first) and ask: "Merging #`<pr-number>` also merges the PRs below it, in one squash-merge per PR. Proceed? (yes/no)". Abort on anything other than `yes`. A single-PR range needs no extra confirmation.
+
+**S3 — Check state.** For each PR in `<range>`, run `gh pr view <n> --json number,mergeStateStatus,isDraft`.
+
+- Any `isDraft: true` → abort: "PR #`<n>` in the merge range is a draft. Mark it ready for review first."
+- Any `BLOCKED` → abort with the Step 3 `BLOCKED` message, naming that PR.
+- Any `BEHIND` or `DIRTY` → print "Stack is behind main. Running /sync-pr to rebase the stack." and inline-execute `/sync-pr` (its Step 5S syncs the whole stack). If it fails, abort with its error. Then re-run this step once; if any PR is still not `CLEAN`, `UNSTABLE`, or `HAS_HOOKS`, abort: "PR #`<n>` is still not mergeable after sync (status: `<mergeStateStatus>`). Investigate manually."
+- `UNKNOWN` or unrecognised → warn as in Step 3 and continue.
+
+**S4 — Wait for CI on every PR in the range.** For each PR in `<range>`, bottom first, run `gh pr checks <n> --watch --fail-fast --required` and interpret the exit code exactly as in Step 4, naming the PR in every message. Stop at the first failure.
+
+**S5 — Merge the stack [write operation — delegate to Bitsmith when DM is orchestrating].** Run: `gh stack merge <pr-number> --squash --yes`
+
+- Exit 0 → print "Merged `<k>` stacked PRs into main: #a, #b, … (squash)." and go to S6.
+- Non-zero → report the full output and abort: "Stack merge failed; nothing was merged. Resolve the issue above and run `/merge-pr` again."
+
+**S6 — Clean up, or leave the rest of the stack in place.**
+
+- If `<above>` is **empty** (the whole stack merged): record `MERGED_PR_NUMBER` (`<pr-number>`), `MERGED_PR_TITLE`, and `MERGE_METHOD: squash` as in Step 6, then execute `/merged`. Afterwards tell the user: "Local branches of the lower stack PRs may remain; run `/clean-the-desk` to remove them."
+- If `<above>` is **not empty**: do **not** run `/merged` — the worktree still holds the open branches above. Print: "Merged up to #`<pr-number>`. `<m>` PRs remain open above it and now need rebasing onto main: run `/sync-pr` from any of their branches." Stop.
 
 ## Step 3 — Check sync status and sync if needed
 

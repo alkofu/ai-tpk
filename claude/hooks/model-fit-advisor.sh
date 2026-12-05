@@ -113,8 +113,8 @@ rm -f "$VERDICT_FILE"
 # Whitespace and case are tolerated around both colons; the effort tier is optional so that a model-only verdict
 # still parses and keeps the model-tier check working.
 VERDICT_RE='^(haiku|sonnet|opus)[[:space:]]*:[[:space:]]*((low|medium|high|xhigh|max)[[:space:]]*:[[:space:]]*)?(.+)$'
-# The first line that matches wins, so a preamble line or stray formatting from the classifier does not hide the verdict.
-# Leading whitespace and backticks are stripped from each line before matching.
+# The first line that matches wins, so a preamble line or stray formatting from the classifier does not hide the
+# verdict. Leading whitespace and backticks are stripped from each line before matching.
 shopt -s nocasematch
 VERDICT="${VERDICT//$'\r'/}"
 MATCHED=""

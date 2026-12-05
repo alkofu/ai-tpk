@@ -14,6 +14,12 @@ ALL git commits must follow the `commit-message-guide` skill. Conventional commi
 
 ALL pull requests and merge requests must be created using the `open-pull-request` skill. No other PR creation method is allowed.
 
+- **One job per PR.** If the work contains several consecutive changes, split it into one PR per change.
+- **Stack with `gh stack`.** Whenever a session creates more than one PR, create and manage them with `gh stack` unless I explicitly say otherwise.
+- **Keep open PRs current.** After any push to a branch with an open PR, re-check its title and description against the actual commits and diff, and update them with `gh pr edit` if they no longer honestly describe the PR.
+
+Full rules: the `open-pull-request` skill sections "One job per PR", "Stacked PRs (gh stack)", and "Keeping the PR current".
+
 ### Validate Before PR
 
 The `validate-before-pr` skill MUST be invoked before any PR creation. It runs lint and format checks as a mandatory gate. Only after both checks pass may the `open-pull-request` skill be invoked. No exceptions.

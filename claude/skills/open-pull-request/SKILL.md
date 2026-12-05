@@ -1,7 +1,7 @@
 ---
 name: open-pull-request
-description: REQUIRED for all pull requests. Always use when opening PRs, creating merge requests, or executing gh pr create / glab mr create commands. Enforces conventional branch names and conventional-commit PR titles.
-TRIGGER: user asks to open/create a PR or MR, mentions pushing and opening a PR, references gh/glab commands, or discusses pull request workflow.
+description: REQUIRED for all pull requests. Always use when opening PRs, creating merge requests, or executing gh pr create / glab mr create commands. Enforces conventional branch names, conventional-commit PR titles, one job per PR, gh stack for multiple PRs, and keeping open PRs' titles and descriptions current.
+TRIGGER: user asks to open/create a PR or MR, mentions pushing and opening a PR, references gh/glab or gh stack commands, discusses pull request workflow, or pushes new commits to a branch that already has an open PR.
 DO NOT SKIP: applies to all PR creation regardless of repository or context.
 ---
 
@@ -27,6 +27,40 @@ Every PR must:
 3. Be opened as `--draft` (unless explicitly requested otherwise)
 4. Be assigned to `@me` (the user)
 5. Have all changes committed before push
+6. Do exactly one job (see **One job per PR**)
+7. Keep its title and description accurate for as long as it is open (see **Keeping the PR current**)
+
+## One job per PR
+
+A PR delivers one coherent change that can be reviewed and reverted on its own. Before opening a PR, list the logical changes on the branch. If there is more than one — for example a refactor that enables a feature, then the feature, then its docs migration — split them into one PR per change, ordered so each builds on the one below it, and open them as a stack (see **Stacked PRs**).
+
+- One job means one conventional-commit `type(scope)` would honestly describe the whole PR. If the title needs "and", or two types, it is two jobs.
+- Supporting edits that exist only to make the job work (tests, docs, and config for that change) belong in the same PR.
+- An unrelated fix noticed along the way goes in its own PR, not in this one.
+
+## Stacked PRs (gh stack)
+
+Whenever one session creates more than one PR, use `gh stack` to create and manage them, unless the user explicitly asks for something else (independent PRs, plain `--base` chaining, or another tool). This holds even when the PRs do not strictly depend on each other: the stack keeps their order and their relationship visible to reviewers.
+
+1. From the bottom branch (based on the default branch): `gh stack init <first-branch>`. Commit the first change there.
+2. For each later change: `gh stack add <next-branch>`, then commit that change on it. Every branch follows the branch-naming rules below.
+3. Run steps 5–6 of the workflow (pre-push, validate, sync) for the stack as a whole; use `gh stack rebase` instead of `git rebase` to keep branches chained.
+4. Create the PRs: `gh stack submit --auto` (non-interactive; creates every new PR as a draft with the correct base chaining).
+5. `--auto` generates titles, so immediately fix each PR: `gh pr edit <PR> --title "<conventional title>" --add-assignee @me --body-file -`, with a body following **PR description** whose lead states the PR's position, e.g. "Part 2 of 3 in a stack; depends on #N."
+6. After later changes, `gh stack push` (or `gh stack submit --auto` to add new PRs) and `gh stack sync`. Then apply **Keeping the PR current** to every PR in the stack whose content changed.
+
+For PRs that already exist as separate branches, link them into a stack with `gh stack link <bottom> ... <top>` (branch names, PR numbers, or URLs, bottom first).
+
+## Keeping the PR current
+
+A PR's title and description must always describe what the PR contains now. After every push to a branch with an open PR — new commits, amends, rebases that drop or change commits, fixes from review comments — compare the PR against its actual content before reporting the work done:
+
+1. Read the current title and body: `gh pr view <PR> --json title,body`.
+2. Read what the PR contains: `git log --format=%B <base>..HEAD` and `git diff --stat <base>...HEAD`, where `<base>` is the PR's base branch (the previous branch in a stack, otherwise `origin/main`).
+3. If the title's type, scope, or subject no longer fits, or the body describes a change that is gone, omits one that was added, or states a risk or note that no longer applies, rewrite them: `gh pr edit <PR> --title "..." --body-file -` (body on stdin via heredoc, same format as **PR description**).
+4. If the PR now does more than one job, do not paper over it in the description — tell the user and propose splitting it into a stack.
+
+The description must be honest: describe what the diff does, not what was planned or attempted. Do not leave stale claims, and do not overstate verification that was not done.
 
 ## Workflow
 

@@ -86,11 +86,9 @@ If the push succeeds, verify remote is at the new HEAD by running: `git rev-pars
 
 After the executor reports success, print to the user: "Branch `<branch>` rebased on `main` and force-pushed. PR is up to date."
 
-## Step 6 — Advisory: refresh the PR description if needed
+## Step 6 — Keep the PR title and description current
 
-If the new commits materially change the impact narrative recorded in the PR description (problem solved, user/system benefit, notable risks), the PR body should be refreshed.
-
-To refresh manually, run: `gh pr edit <PR_NUM> --body "<new body>"`. The `<PR_NUM>` is the same PR number printed in Step 2 ("If a PR is found, print its number and title as confirmation before continuing"), so you already have it from earlier in this `/sync-pr` run.
+Apply the `open-pull-request` skill's "Keeping the PR current" section to `<PR_NUM>`: compare the PR's title and body against the commits and diff now on the branch, and if either no longer honestly describes the PR, update it with `gh pr edit <PR_NUM> --title "..." --body-file -` (body on stdin via heredoc). The `<PR_NUM>` is the same PR number printed in Step 2 ("If a PR is found, print its number and title as confirmation before continuing"), so you already have it from earlier in this `/sync-pr` run. If both still fit, report "PR title and description still accurate." and change nothing.
 
 If you are continuing this work through the DM pipeline (Pathfinder → Bitsmith → Ruinor → Quill → Phase 5), Phase 5e.1 will refresh the PR description automatically using the `open-pull-request` skill's body format. Manual `gh pr edit` is mainly relevant when running `/sync-pr` standalone outside a DM pipeline run (for example, after a manual rebase to pick up a fresh `main`).
 

@@ -17,6 +17,7 @@ claude/**
 
 # Git worktrees
 .worktrees/
+.claude/worktrees/
 
 # Superpowers working files
 docs/superpowers/

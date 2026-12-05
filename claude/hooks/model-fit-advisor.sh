@@ -31,6 +31,11 @@ if [[ -z "$SESSION_ID" || -z "$PROMPT" ]]; then
   exit 0
 fi
 
+# The session id names a file below, so anything outside a plain identifier is rejected before touching the filesystem.
+if [[ ! "$SESSION_ID" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  exit 0
+fi
+
 # Single-fire guard: one classification per session, including resumed sessions.
 # The marker is written before classifying so a failed or slow call is not retried on every prompt.
 # A blocked prompt is saved in the marker; the next prompt replays it as context and empties the marker, because a
@@ -62,6 +67,8 @@ if [[ "$PROMPT" =~ ^[[:space:]]*/ ]] || ((${#PROMPT} < 15)); then
 fi
 mkdir -p "$MARKER_DIR" 2>/dev/null || exit 0
 touch "$MARKER_FILE" 2>/dev/null || exit 0
+# Markers of sessions idle for two weeks are removed, so the directory does not grow without bound.
+find "$MARKER_DIR" -type f -mtime +14 -delete 2>/dev/null || true
 
 FULL_PROMPT="$PROMPT"
 PROMPT="${PROMPT:0:2000}"
@@ -126,8 +133,11 @@ claude_pid() {
 # Value of --model / --model=X in the claude process arguments
 launch_model() {
   local args prev="" word
+  local -a words=()
   args=$(ps -o args= -p "$1" 2>/dev/null || true)
-  for word in $args; do
+  # Splitting into an array keeps the words from being glob-expanded against the current directory
+  read -r -a words <<<"$args" || true
+  for word in "${words[@]:-}"; do
     if [[ "$prev" == "--model" ]]; then
       printf '%s' "$word"
       return

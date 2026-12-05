@@ -2,9 +2,8 @@
 # model-fit-advisor.sh -- Classifies the first prompt of a session with Haiku, rating both the model tier and the
 # effort tier the task needs. A model-tier mismatch blocks the prompt so the user can run /model and resend; a match
 # passes. A blocked prompt is saved and replayed as context on the session's next prompt, so the user only has to
-# send something like "go" after switching. The effort rating is advisory and is never compared with the session: it goes in the block reason on a
-# mismatch, and in the injected context on a match or when the configured model is unknown. A verdict without an
-# effort tier is handled as a model-only verdict.
+# send something like "go" after switching. The effort rating is advisory and is never compared with the session: it
+# appears only in the block reason on a mismatch. A verdict without an effort tier is handled as a model-only verdict.
 # Fires on: UserPromptSubmit (only acts once per session)
 # Installed to: ~/.claude/hooks/model-fit-advisor.sh
 #
@@ -232,15 +231,10 @@ emit_context() {
     '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: $ctx}}'
 }
 
-# Effort text for the context and block paths; both stay empty when the verdict carried no effort tier
-EFFORT_CONTEXT=""
+# Effort note for the block reason; empty when the verdict carried no effort tier. It is not injected into the context,
+# because the main model cannot read its own effort level from a hook.
 EFFORT_NOTE=""
 if [[ -n "$EFFORT" ]]; then
-  EFFORT_CONTEXT="[model-fit-advisor] The same classifier rated this task as needing the '${EFFORT}' effort tier \
-(low < medium < high < xhigh < max). Compare this with the effort level you are running at, if you can tell it. \
-If it differs by a step or more, open your reply with one short line suggesting the user run '/effort ${EFFORT}' \
-(upgrade or downgrade), noting that the change applies to their next message. \
-If you cannot tell your effort level, or they match, say nothing about it."
   EFFORT_NOTE=" It also needs '${EFFORT}' effort; if your effort setting differs, run '/effort ${EFFORT}'."
 fi
 
@@ -253,13 +247,10 @@ for candidate in haiku sonnet opus; do
   fi
 done
 
-# Known tier: let a match through, with the effort context when there is one, and block a mismatch so the user can
-# switch before the prompt runs. The blocked prompt is saved in the marker, so any next message (switched or not)
-# goes through with the prompt replayed, and the effort rating is carried in the block reason because it is not
-# injected again on the next message.
+# Known tier: let a match through silently, and block a mismatch so the user can switch before the prompt runs. The
+# blocked prompt is saved in the marker, so any next message (switched or not) goes through with the prompt replayed.
 if [[ -n "$CURRENT_TIER" ]]; then
   if [[ "$CURRENT_TIER" == "$TIER" ]]; then
-    [[ -n "$EFFORT_CONTEXT" ]] && emit_context "$EFFORT_CONTEXT"
     exit 0
   fi
   if ! printf '%s' "$FULL_PROMPT" >"$MARKER_FILE" 2>/dev/null; then
@@ -278,10 +269,6 @@ Compare this with the model you are running as. If they differ by a tier or more
 suggesting the user run '/model ${TIER}' (upgrade or downgrade), noting that switching later re-reads the context uncached. \
 If they match, say nothing about it. Then handle the task normally; do not wait for the user to switch."
 
-if [[ -n "$EFFORT_CONTEXT" ]]; then
-  emit_context "${MODEL_CONTEXT}"$'\n'"${EFFORT_CONTEXT}"
-else
-  emit_context "$MODEL_CONTEXT"
-fi
+emit_context "$MODEL_CONTEXT"
 
 exit 0

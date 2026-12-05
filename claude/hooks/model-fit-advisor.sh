@@ -87,16 +87,24 @@ VERDICT=$(MODEL_FIT_ADVISOR_CHILD=1 claude -p --model haiku \
   "Task: ${PROMPT}" \
   </dev/null 2>/dev/null || true)
 
-VERDICT=$(printf '%s' "$VERDICT" | tr -d '\r' | head -n 1)
-
 # Whitespace and case are tolerated around both colons; the effort tier is optional so that a model-only verdict
 # still parses and keeps the model-tier check working.
 VERDICT_RE='^(haiku|sonnet|opus)[[:space:]]*:[[:space:]]*((low|medium|high|xhigh|max)[[:space:]]*:[[:space:]]*)?(.+)$'
+# The first line that matches wins, so a preamble line or stray formatting from the classifier does not hide the verdict.
+# Leading whitespace and backticks are stripped from each line before matching.
 shopt -s nocasematch
-if [[ ! "$VERDICT" =~ $VERDICT_RE ]]; then
-  exit 0
-fi
+VERDICT="${VERDICT//$'\r'/}"
+MATCHED=""
+while IFS= read -r line; do
+  line="${line//\`/}"
+  line="${line#"${line%%[![:space:]]*}"}"
+  if [[ "$line" =~ $VERDICT_RE ]]; then
+    MATCHED=1
+    break
+  fi
+done <<<"$VERDICT"
 shopt -u nocasematch
+[[ -n "$MATCHED" ]] || exit 0
 TIER=$(printf '%s' "${BASH_REMATCH[1]}" | tr '[:upper:]' '[:lower:]')
 EFFORT=$(printf '%s' "${BASH_REMATCH[3]}" | tr '[:upper:]' '[:lower:]')
 REASON="${BASH_REMATCH[4]:0:200}"

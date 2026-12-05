@@ -55,6 +55,11 @@ HELD_BACK_PROMPT>>>"
   fi
   exit 0
 fi
+# Slash commands and very short prompts (go, continue, yes) are not tasks. They exit before the marker is written,
+# so the session's first real task prompt is still classified.
+if [[ "$PROMPT" =~ ^[[:space:]]*/ ]] || ((${#PROMPT} < 15)); then
+  exit 0
+fi
 mkdir -p "$MARKER_DIR" 2>/dev/null || exit 0
 touch "$MARKER_FILE" 2>/dev/null || exit 0
 

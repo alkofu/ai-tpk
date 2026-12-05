@@ -144,6 +144,8 @@ The effort rating is always advisory. The main model opens its reply with a one-
 
 **Non-obvious behaviors:**
 - Single-fire guard: a marker at `~/.claude/model-fit-advised/{session_id}` is written *before* classifying, so a failed or slow call is not retried on later prompts. Resumed sessions are not reclassified.
+- Skip conditions: a first prompt that starts with `/` or is shorter than 15 characters (for example `go`, `continue`, `/model sonnet`) exits before the marker is written, so the session's first task prompt is still classified. Session ids must match `^[A-Za-z0-9._-]+$`, or the hook exits without touching the filesystem.
+- Marker pruning: when a new session is classified, marker files in `~/.claude/model-fit-advised/` that have not changed for 14 days are deleted. A session idle that long is classified again if it resumes.
 - Replay: a blocked prompt is not added to the conversation, so the hook writes it into the marker file. The next prompt in the session finds a non-empty marker, injects the saved prompt verbatim with an instruction to treat it as the task when the new message is just "go"/"continue" (and to ignore it when the new message repeats it), then empties the marker. It replays once. If the prompt can't be saved, the hook doesn't block.
 - Calls `claude -p --model haiku` without `--bare`, because `--bare` skips keychain/OAuth login and fails with "Not logged in" on subscription accounts. Hooks, tools, and MCP are disabled on the subprocess instead (`--settings '{"disableAllHooks":true}' --strict-mcp-config --tools ""`), and `MODEL_FIT_ADVISOR_CHILD=1` is a second recursion guard.
 - Hook input has no model field, so the session model is resolved as:
@@ -151,12 +153,14 @@ The effort rating is always advisory. The main model opens its reply with a one-
   2. the `--model` flag, read from the arguments of the nearest ancestor process named `claude` (`ps`);
   3. `ANTHROPIC_MODEL`;
   4. the `model` key of those settings files, in that order.
+  The settings check has a limit: a settings file with a `model` key that is modified after startup wins over the launch flag. An unrelated edit to one of those files (for example to another key while it still holds a `model`) can therefore override the real model. The hook fires on the first prompt, so this matters mainly for resumed sessions, where the file may be edited before the first prompt.
 - The status line input does carry the live model, but it is not used: installing a `statusLine` from the template would overwrite one set by another tool (e.g. a terminal integration).
 - The classifier is told to pick the higher tier when unsure, because a wrong downgrade costs rework while a wrong upgrade costs only tokens.
-- Fails open: missing `jq`/`claude`, a classifier error, or an output line that does not match `<model tier>:<effort tier>:<reason>` produces no output and exit 0. Whitespace around the colons and letter case are ignored, and the effort tier is optional: a model-only line (`<model tier>: <reason>`) still drives the model check, with the effort text left out.
+- Fails open: missing `jq`/`claude`, a classifier error, or no output line that matches `<model tier>:<effort tier>:<reason>` produces no output and exit 0. The first matching line is used, so a preamble line or a backtick around the verdict is ignored. Whitespace around the colons and letter case are ignored, and the effort tier is optional: a model-only line (`<model tier>: <reason>`) still drives the model check, with the effort text left out.
+- The effort rating is never injected into the conversation, because the main model cannot read its own effort level from a hook. It appears only in the block reason on a model-tier mismatch.
 - Set `MODEL_FIT_ADVISOR_DISABLE=1` in the environment to switch it off without editing settings. This disables the effort rating too, since both come from the same hook.
 
-**Synchronous and timeout:** The hook must run synchronously to block or inject context, so it adds roughly 2-3 seconds to the first prompt of a session. Timeout is 30 seconds.
+**Synchronous and timeout:** The hook must run synchronously to block or inject context, so it adds roughly 2-3 seconds to the first prompt of a session. The classifier call is killed after 20 seconds, and the hook exits silently, so the hook's own 30 second limit is not reached.
 
 #### SubagentStop Hook - Session Capture
 

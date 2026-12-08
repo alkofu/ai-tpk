@@ -25,11 +25,11 @@ session_ts="$(date +%Y%m%d-%H%M%S)-$$"
 
 # Note: temp_branch uses '/' separator (git branch convention) while temp_worktree_path uses '-'
 # to keep the path segment flat — matches the Worktree Creation Subroutine convention.
-temp_branch="review-pr/${pr_number}-${session_ts}"
-temp_worktree_path="${repo_root}/.worktrees/review-pr-${pr_number}-${session_ts}"
+temp_branch="review-changes/${pr_number}-${session_ts}"
+temp_worktree_path="${repo_root}/.worktrees/review-changes-${pr_number}-${session_ts}"
 
 # Path-prefix safety check fires before any worktree side effects.
-if [[ "$temp_worktree_path" != "${repo_root}/.worktrees/review-pr-"* ]]; then
+if [[ "$temp_worktree_path" != "${repo_root}/.worktrees/review-changes-"* ]]; then
   printf 'Error: derived temp worktree path failed safety check: %s\n' "$temp_worktree_path" >&2
   exit 1
 fi

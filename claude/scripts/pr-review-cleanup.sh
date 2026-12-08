@@ -17,7 +17,7 @@ fi
 
 # Path-prefix safety check: refuse to act on paths that do not match the expected prefix.
 # Exit 0 (not 1) so cleanup never blocks the review summary.
-if [[ "$temp_worktree_path" != "${repo_root}/.worktrees/review-pr-"* ]]; then
+if [[ "$temp_worktree_path" != "${repo_root}/.worktrees/review-changes-"* ]]; then
   printf 'Warning: cleanup refused — path failed safety check: %s\n' "$temp_worktree_path" >&2
   exit 0
 fi

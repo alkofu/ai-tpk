@@ -14,5 +14,13 @@ export const CLAUDE_WHITELIST_FILES: readonly string[] = [
   'CLAUDE.md',
 ];
 
+/**
+ * Paths under ~/.claude that claude/ does not ship. Copying never deletes files, so each install run removes these
+ * to keep retired artifacts from lingering after the repository drops them.
+ */
+export const CLAUDE_REMOVED_PATHS: readonly string[] = [
+  'commands/review-pr.md',
+];
+
 /** Minimum Node.js version required by install.sh (major.minor) */
 export const NODE_MIN_VERSION = '18.18.0';

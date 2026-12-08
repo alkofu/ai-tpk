@@ -4,11 +4,7 @@ import * as os from 'node:os';
 import { c } from './colors.js';
 import { installPath } from './fs-utils.js';
 import { installMergedJson } from './settings.js';
-import {
-  CLAUDE_REMOVED_PATHS,
-  CLAUDE_WHITELIST_DIRS,
-  CLAUDE_WHITELIST_FILES,
-} from './constants.js';
+import { CLAUDE_WHITELIST_DIRS, CLAUDE_WHITELIST_FILES } from './constants.js';
 
 export function installClaudeWhitelist(
   scriptDir: string,
@@ -92,9 +88,5 @@ export function installClaudeWhitelist(
         throw err;
       }
     }
-  }
-
-  for (const relPath of CLAUDE_REMOVED_PATHS) {
-    fs.rmSync(path.join(dotClaudePath, relPath), { force: true });
   }
 }

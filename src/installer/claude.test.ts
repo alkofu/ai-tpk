@@ -33,17 +33,6 @@ after(() => {
 });
 
 describe('installClaudeWhitelist', () => {
-  it('removes retired artifacts from a previous install', () => {
-    const src = path.join(tmpDir, 'removal-src');
-    const dest = path.join(tmpDir, 'removal-dest');
-    buildFakeClaudeSrc(src);
-    const staleCommand = path.join(dest, '.claude', 'commands', 'review-pr.md');
-    fs.mkdirSync(path.dirname(staleCommand), { recursive: true });
-    fs.writeFileSync(staleCommand, 'stale review-pr command');
-    installClaudeWhitelist(src, dest);
-    assert.ok(!fs.existsSync(staleCommand), 'review-pr.md should be removed');
-  });
-
   it('installs all whitelisted items into destRoot/.claude', () => {
     const src = path.join(tmpDir, 'full-install-src');
     const dest = path.join(tmpDir, 'full-install-dest');

@@ -45,11 +45,13 @@ gh pr view --json number
 
 **2c. Branch mode (no PR):**
 
-1. Get the default branch name with `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`.
-2. Check the working tree with `git status --porcelain`. If the output is non-empty, warn: "Uncommitted changes are not reviewed; this review covers the committed diff against `<default-branch>` only." Continue.
-3. Get the changed files, excluding deletions, relative to the merge base with `git diff --name-only --diff-filter=d <default-branch>...HEAD`.
-4. If the list is empty, print "No committed changes against `<default-branch>` — nothing to review." and stop.
-5. Capture `<changed-files-relative>` (the list) and `<changed-files-absolute>` (each path prefixed with the repository root from `git rev-parse --show-toplevel`). Branch mode uses the current checkout directly, so it creates no temp worktree and has no cleanup step.
+1. Get the default branch name with `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. Capture it as `<default-branch>`.
+2. Fetch it with `git fetch origin <default-branch>`. The base for the rest of this mode is `origin/<default-branch>`, because a stale local branch would pull already-merged commits into the review.
+3. Get the current branch with `git branch --show-current`. Capture it as `<current-branch>`.
+4. Check the working tree with `git status --porcelain`. If the output is non-empty, ask: "The working tree has uncommitted changes. Ruinor reads the current contents of each changed file, so uncommitted edits to those files are reviewed, and files that exist only as uncommitted edits are skipped. Proceed? (yes/no)" Abort unless the answer is `yes`.
+5. Get the changed files, excluding deletions, with `git diff --name-only --diff-filter=d origin/<default-branch>...HEAD`.
+6. If the list is empty, print "No committed changes against `origin/<default-branch>` — nothing to review." and stop.
+7. Capture `<changed-files-relative>` (the list) and `<changed-files-absolute>` (each path prefixed with the repository root from `git rev-parse --show-toplevel`). Branch mode uses the current checkout directly, so it creates no temp worktree and has no cleanup step.
 
 ## Step 3 — PR mode only: validate the PR and capture metadata [DM direct, read-only]
 
@@ -81,7 +83,7 @@ If `<changed-files-relative>` is empty:
 
 Delegate to Ruinor with:
 - **(a) File paths:** `<changed-files-absolute>`. In branch mode these point into the current checkout; in PR mode into the temp worktree. Ruinor receives no `WORKING_DIRECTORY` block.
-- **(b) Context:** in PR mode, `PR #<pr-number> — <pr-title> — <pr-url>`; in branch mode, `Branch <current-branch> against <default-branch> (committed changes)`. In both, state that this is a diff review, not a plan review.
+- **(b) Context:** in PR mode, `PR #<pr-number> — <pr-title> — <pr-url>`; in branch mode, `Branch <current-branch> against origin/<default-branch> (committed changes)`. In both, state that this is a diff review, not a plan review.
 - **(c) Constitution:** accept DM's existing Project Constitution Injection. Do NOT inject or read it manually.
 
 Capture Ruinor's verdict, full findings body, and its "Specialist Review Recommended" field.
@@ -111,7 +113,7 @@ Print the review inline. Do not delegate further or trigger a revise loop. The s
 
 **Header:**
 - PR mode: `PR #<pr-number> — <pr-title>` and `<pr-url>`.
-- Branch mode: `Branch <current-branch> against <default-branch> (committed changes)`.
+- Branch mode: `Branch <current-branch> against origin/<default-branch> (committed changes)`.
 
 **Files reviewed:** list every path from `<changed-files-relative>`.
 

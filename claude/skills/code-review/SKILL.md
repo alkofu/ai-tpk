@@ -13,7 +13,7 @@ Apply this skill during:
 
 - Pull request reviews (full PR or partial diff)
 - Standalone diff reviews (patches, git diff output, file comparisons)
-- `/review-pr`-style commands that request structured review output
+- `/review-changes`-style commands that request structured review output
 - The implementation review gate inside the TPK pipeline, where Ruinor evaluates whether work is ready to merge
 - Any request to identify issues in a changeset, evaluate code quality, or answer "is this safe to merge?"
 
@@ -110,6 +110,6 @@ TPK reviewers use a four-verdict taxonomy defined in the `verdict-taxonomy.md` r
 | COMMENT            | ACCEPT-WITH-RESERVATIONS                            |
 | REQUEST_CHANGES    | REVISE (or REJECT for fundamental flaws)            |
 
-The skill's three-verdict vocabulary matches the GitHub PR review API and is friendlier for standalone review sessions. Ruinor's four-verdict taxonomy adds REJECT for fundamental, unrecoverable flaws and splits the "approved" state into ACCEPT vs. ACCEPT-WITH-RESERVATIONS. When invoked from inside Ruinor's pipeline, the skill's verdict is translated to the TPK taxonomy via the table above; when invoked standalone (e.g., from a `/review-pr` command), the skill's three-verdict output may be used as-is.
+The skill's three-verdict vocabulary matches the GitHub PR review API and is friendlier for standalone review sessions. Ruinor's four-verdict taxonomy adds REJECT for fundamental, unrecoverable flaws and splits the "approved" state into ACCEPT vs. ACCEPT-WITH-RESERVATIONS. When invoked from inside Ruinor's pipeline, the skill's verdict is translated to the TPK taxonomy via the table above; when invoked standalone (e.g., from a `/review-changes` command), the skill's three-verdict output may be used as-is.
 
 The mapping table is **normative in the skill→TPK direction** (skill verdict to Ruinor equivalent) and informational only in the inverse direction, since both APPROVE and COMMENT can map to ACCEPT-WITH-RESERVATIONS from the TPK side.

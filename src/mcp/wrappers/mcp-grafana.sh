@@ -113,4 +113,7 @@ fi
 echo "Grafana MCP: cluster '$GRAFANA_CLUSTER' -> $GRAFANA_URL (read-only)" >&2
 
 export GRAFANA_URL GRAFANA_SERVICE_ACCOUNT_TOKEN
-exec uvx mcp-grafana --disable-write "$@"
+# Pinned so a new release is never picked up unreviewed. To bump: vet the new
+# version (with --disable-write it must expose only read-only tools), update
+# this pin, and update docs/MCP.md.
+exec uvx mcp-grafana@2.7.0 --disable-write "$@"

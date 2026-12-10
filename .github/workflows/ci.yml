@@ -73,6 +73,9 @@ jobs:
       - name: Test hooks
         run: pnpm run test:hooks
 
+      - name: Install smoke test
+        run: pnpm run test:install
+
   python:
     runs-on: ubuntu-latest
     defaults:

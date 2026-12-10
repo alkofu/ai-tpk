@@ -41,7 +41,7 @@ if [[ ! -r "$ACCOUNTS_PATH" ]]; then
   exit 1
 fi
 
-# Enforce mode 0600 on the accounts file (mirrors mcp-github.sh)
+# Enforce mode 0600 on the accounts file (mirrors mcp-grafana.sh)
 mode=$(stat -f '%Lp' "$ACCOUNTS_PATH" 2>/dev/null || stat -c '%a' "$ACCOUNTS_PATH" 2>/dev/null || echo "")
 if [[ -z "$mode" ]]; then
   echo "Error: could not stat $ACCOUNTS_PATH to check file mode" >&2

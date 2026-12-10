@@ -1,5 +1,5 @@
 ---
-description: Review changes with Ruinor and the relevant specialists — a PR, the current branch's PR, or the committed branch diff (review-only; no comments are posted)
+description: Review changes with Ruinor and the relevant specialists — a PR, a branch's open PR, the current branch's PR, or the committed branch diff (review-only; no comments are posted)
 ---
 
 You are running the local review pipeline against a set of changes. Follow every step below in order.
@@ -25,7 +25,7 @@ Split `$ARGUMENTS` into whitespace-separated tokens. This is the only place `$AR
 
 Any other `--` token is an error: surface "unknown flag" with this list, then abort.
 
-**Target:** the first non-flag token, if any, is a PR number or URL. Accept a positive integer or a URL, extracting the integer from the `/pull/<number>` segment. More than one non-flag token is an error ("too many positional arguments"), and an invalid value aborts with a clear message. If no target token is present, go to Step 2 to resolve one from the current branch.
+**Target:** the first non-flag token, if any, is a PR number, a PR URL, or a branch name. A positive integer is a PR number. A token starting with `http` is a URL and must contain a `/pull/<number>` segment; extract the integer from it. Any other token is a branch name. More than one non-flag token is an error ("too many positional arguments"), and a malformed URL aborts with a clear message. If no target token is present, go to Step 2 to resolve one from the current branch.
 
 Capture `<flag-specialists>` (the forced specialist set, with `--all` expanded).
 
@@ -33,17 +33,28 @@ Capture `<flag-specialists>` (the forced specialist set, with `--all` expanded).
 
 **2a. PR number or URL given:** `<mode>` = `pr`, `<pr-number>` = the parsed value. Go to Step 3.
 
-**2b. No target given:** determine the current branch and whether it has a PR.
+**2b. Branch name given:** find the branch's open PR.
+
+```
+gh pr list --head <branch> --state open --json number
+```
+
+- Surface stderr verbatim and abort on a non-zero exit.
+- No results: stop with "Branch `<branch>` has no open PR. Check it out and run `/review-changes` with no argument to review its committed diff." Do not fall back to branch mode, because branch mode reviews the checkout, not the named branch.
+- Multiple results: list the PR numbers and ask "Which PR should be reviewed? (enter a number)". Abort unless the answer is one of those numbers.
+- Exactly one result: `<mode>` = `pr` with `<pr-number>` from the output. Tell the user: "Reviewing PR #`<pr-number>` for branch `<branch>`." Go to Step 3.
+
+**2c. No target given:** determine the current branch and whether it has a PR.
 
 ```
 gh pr view --json number
 ```
 
 - If this succeeds, `<mode>` = `pr` with `<pr-number>` from the output. Tell the user: "Reviewing PR #`<pr-number>` for the current branch." Go to Step 3.
-- If it fails because no PR exists for the branch, `<mode>` = `branch`. Go to Step 2c.
+- If it fails because no PR exists for the branch, `<mode>` = `branch`. Go to Step 2d.
 - Any other failure: surface the stderr verbatim and abort.
 
-**2c. Branch mode (no PR):**
+**2d. Branch mode (no PR):**
 
 1. Get the default branch name with `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. Capture it as `<default-branch>`.
 2. Fetch it with `git fetch origin <default-branch>`. The base for the rest of this mode is `origin/<default-branch>`, because a stale local branch would pull already-merged commits into the review.

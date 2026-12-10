@@ -320,44 +320,6 @@ describe('installLauncherScript', () => {
     }
   });
 
-  it('8h: copies ~/.config/github-pats.json to ~/.config/tpk/github-pats.json preserving mode 0600', () => {
-    const isolatedRepo = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'launcher-test-8h-github-repo-'),
-    );
-    const isolatedHome = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'launcher-test-8h-github-home-'),
-    );
-    try {
-      makeFakeRepo(isolatedRepo);
-      const legacySrc = path.join(isolatedHome, '.config', 'github-pats.json');
-      fs.mkdirSync(path.join(isolatedHome, '.config'), { recursive: true });
-      fs.writeFileSync(legacySrc, '{"personal":"ghp_xxx"}', 'utf8');
-      fs.chmodSync(legacySrc, 0o600);
-
-      installLauncherScript(isolatedRepo, { homeDir: isolatedHome });
-
-      const dest = path.join(
-        isolatedHome,
-        '.config',
-        'tpk',
-        'github-pats.json',
-      );
-      assert.ok(fs.existsSync(dest), 'dest github-pats.json should exist');
-      assert.strictEqual(
-        fs.readFileSync(dest, 'utf8'),
-        '{"personal":"ghp_xxx"}',
-      );
-      assert.strictEqual(fs.statSync(dest).mode & 0o777, 0o600);
-      assert.ok(
-        fs.existsSync(legacySrc),
-        'source github-pats.json must be preserved',
-      );
-    } finally {
-      fs.rmSync(isolatedRepo, { recursive: true, force: true });
-      fs.rmSync(isolatedHome, { recursive: true, force: true });
-    }
-  });
-
   it('8h: copies ~/.config/grafana-clusters.yaml to ~/.config/tpk/grafana-clusters.yaml preserving mode 0644', () => {
     const isolatedRepo = fs.mkdtempSync(
       path.join(os.tmpdir(), 'launcher-test-8h-grafana-repo-'),

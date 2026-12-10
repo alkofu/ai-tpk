@@ -100,16 +100,12 @@ export function installLauncherScript(
     );
   }
 
-  // 8h. Migrate: copy ~/.config/{argocd-accounts.json,github-pats.json,
-  //     grafana-clusters.yaml} -> ~/.config/tpk/<same-filename>.
+  // 8h. Migrate: copy ~/.config/{argocd-accounts.json,grafana-clusters.yaml}
+  //     -> ~/.config/tpk/<same-filename>.
   //     Source is preserved. Runs AFTER 8e/8f so any 8e short-circuit prevents a
   //     half-migrated state. Logs a yellow line on BOTH copy and skip paths.
   const consolidatedConfigDir = path.join(homeDir, '.config', 'tpk');
-  const filesToConsolidate = [
-    'argocd-accounts.json',
-    'github-pats.json',
-    'grafana-clusters.yaml',
-  ];
+  const filesToConsolidate = ['argocd-accounts.json', 'grafana-clusters.yaml'];
   for (const filename of filesToConsolidate) {
     const legacyPath = path.join(homeDir, '.config', filename);
     const newPath = path.join(consolidatedConfigDir, filename);

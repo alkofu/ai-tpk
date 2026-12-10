@@ -41,7 +41,7 @@ if [[ ! -r "$CLUSTERS_PATH" ]]; then
   exit 1
 fi
 
-# Enforce mode 0600 on the clusters file (mirrors mcp-github.sh)
+# Enforce mode 0600 on the clusters file (mirrors mcp-argocd.sh)
 mode=$(stat -f '%Lp' "$CLUSTERS_PATH" 2>/dev/null || stat -c '%a' "$CLUSTERS_PATH" 2>/dev/null || echo "")
 if [[ -z "$mode" ]]; then
   echo "Error: could not stat $CLUSTERS_PATH to check file mode" >&2

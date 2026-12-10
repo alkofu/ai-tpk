@@ -282,13 +282,13 @@ export function writeStamps(
 }
 
 // ---------------------------------------------------------------------------
-// GitHub multi-account support
+// Shared registration helpers and GitHub MCP cleanup
 // ---------------------------------------------------------------------------
 
 /**
  * Reads the cross-platform file mode of a path as an octal string.
  * Returns the mode string (e.g. "600", "755") or null if stat failed.
- * Uses the same stat fallback chain as the mcp-github.sh wrapper.
+ * Tries BSD `stat -f` first and falls back to GNU `stat -c`, like the wrappers.
  */
 function readFileModeOctal(filePath: string): string | null {
   try {
@@ -307,7 +307,7 @@ function readFileModeOctal(filePath: string): string | null {
 }
 
 /**
- * A spawn function type used by the GitHub registration helpers so that tests
+ * A spawn function type used by the registration helpers so that tests
  * can inject a stub without needing to monkey-patch node:child_process.
  * The function receives the command and args; return value is ignored.
  * It MUST throw to indicate command failure.
@@ -322,7 +322,7 @@ function defaultSpawn(cmd: string, args: string[]): void {
 }
 
 /**
- * A warn function type used by the GitHub helpers so that tests can capture
+ * A warn function type used by the registration helpers so that tests can capture
  * warnings instead of printing them to stdout.
  */
 type WarnFn = (msg: string) => void;
@@ -377,209 +377,73 @@ export function assertWrappersDirNotWorldWritable(
     warnFn(
       `Warning: ~/.claude/wrappers/ mode is ${modeStr}; should not be group- or world-writable\n` +
         `(recommended 0755). A writable wrappers directory could allow another process to\n` +
-        `replace mcp-github.sh and exfiltrate PATs.\n` +
+        `replace a wrapper and exfiltrate the tokens it reads.\n` +
         `Run: chmod 755 ~/.claude/wrappers`,
     );
   }
 }
 
+/** File name of the wrapper that GitHub MCP servers were registered with. */
+const GITHUB_WRAPPER_NAME = 'mcp-github.sh';
+
 /**
- * Reads and validates ~/.config/tpk/github-pats.json.
- * Returns the validated flat object of key→PAT pairs, or null on ENOENT/empty.
- * Throws on malformed JSON, wrong shape, or invalid entries.
+ * Removes the GitHub MCP servers that were registered through the mcp-github.sh
+ * wrapper (one `github-<key>` server per account), their `mcp__github-<key>__*`
+ * allow-list entries in the installed ~/.claude/settings.json, and the installed
+ * wrapper itself. tpk registers no GitHub MCP server; `gh` covers GitHub access.
  *
- * NOTE: does not route through buildAddArgs because buildAddArgs's wrapper-based
- * path explicitly forbids -e flags (asserted in mcp.test.ts:222-225), and we
- * need to pass GITHUB_ACCOUNT per server. Extending buildAddArgs to allow env
- * on wrappers would change the contract for *all* wrapper servers. The simpler
- * local change is for registerGithubAccounts to construct its claude mcp add
- * argv directly.
+ * Servers are matched by the wrapper they launch, not by name, so a `github-*`
+ * server the user registered themselves is left alone. An allow-list entry is
+ * removed only for a server whose removal succeeded. The user's
+ * ~/.config/tpk/github-pats.json is never touched.
+ *
+ * Does nothing to ~/.claude/settings.json when no matching server is found.
  *
  * @param homedir - Injectable for testing; defaults to os.homedir().
  * @param spawnFn - Injectable for testing; defaults to execFileSync.
  * @param warnFn - Injectable for testing; defaults to console.log yellow.
- * @returns Set of successfully registered account keys.
  */
-export function registerGithubAccounts(
-  homedir: string = os.homedir(),
-  spawnFn: SpawnFn = defaultSpawn,
-  warnFn: WarnFn = defaultWarn,
-): Set<string> {
-  const patsPath = path.join(homedir, '.config', 'tpk', 'github-pats.json');
-
-  // PATs file mode check at install time (V-1 part 2)
-  try {
-    fs.statSync(patsPath);
-    const modeStr = readFileModeOctal(patsPath);
-    if (modeStr !== null) {
-      // Normalise: strip leading zero for comparison
-      const normalised = modeStr.replace(/^0+/, '') || '0';
-      if (normalised !== '600') {
-        warnFn(
-          `Warning: ~/.config/tpk/github-pats.json mode is ${modeStr}; recommended mode is 0600.\n` +
-            `Run: chmod 600 ~/.config/tpk/github-pats.json\n` +
-            `The wrapper will refuse to read this file at MCP server boot until the mode is fixed.`,
-        );
-      }
-    }
-  } catch (err: unknown) {
-    if (
-      err instanceof Error &&
-      (err as NodeJS.ErrnoException).code === 'ENOENT'
-    ) {
-      warnFn(
-        'Warning: ~/.config/tpk/github-pats.json not found -- skipping GitHub MCP setup',
-      );
-      return new Set();
-    }
-    throw err;
-  }
-
-  // Read the PATs file
-  let raw: string;
-  try {
-    raw = fs.readFileSync(patsPath, 'utf8');
-  } catch (err: unknown) {
-    if (
-      err instanceof Error &&
-      (err as NodeJS.ErrnoException).code === 'ENOENT'
-    ) {
-      warnFn(
-        'Warning: ~/.config/tpk/github-pats.json not found -- skipping GitHub MCP setup',
-      );
-      return new Set();
-    }
-    throw err;
-  }
-
-  // Parse JSON — error message must NOT include file contents (V-4)
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch (err: unknown) {
-    const kind = err instanceof Error ? err.constructor.name : typeof err;
-    throw new Error(`github-pats.json: invalid JSON in ${patsPath} (${kind})`, {
-      cause: err,
-    });
-  }
-
-  // Validate shape
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`github-pats.json: ${patsPath} must be a flat JSON object`);
-  }
-
-  const d = parsed as Record<string, unknown>;
-
-  // Validate each entry — key by key (V-4: identify by key only, never value)
-  const KEY_RE = /^[a-zA-Z0-9_.-]+$/;
-  for (const [key, value] of Object.entries(d)) {
-    if (!KEY_RE.test(key)) {
-      throw new Error(
-        `github-pats.json: key '${key}' contains characters outside [a-zA-Z0-9_.-]`,
-      );
-    }
-    if (typeof value !== 'string' || value === '') {
-      // SECURITY: identify the offending entry by key only, never by value (V-4)
-      throw new Error(
-        `github-pats.json: PAT for account '${key}' must be a non-empty string`,
-      );
-    }
-  }
-
-  // Empty object case
-  const sortedKeys = Object.keys(d).toSorted();
-  if (sortedKeys.length === 0) {
-    warnFn(
-      'Warning: ~/.config/tpk/github-pats.json is empty -- registering zero GitHub MCP servers',
-    );
-    return new Set();
-  }
-
-  const wrapperPath = path.join(
-    homedir,
-    '.claude',
-    'wrappers',
-    'mcp-github.sh',
-  );
-  const registered = new Set<string>();
-
-  for (const key of sortedKeys) {
-    // Best-effort remove any prior registration for this key (idempotent re-add)
-    try {
-      spawnFn('claude', ['mcp', 'remove', '-s', 'user', `github-${key}`]);
-    } catch {
-      // Not previously registered — fine
-    }
-
-    // Register the new server. Only GITHUB_ACCOUNT is passed as env — the PAT
-    // is never passed here (resolves from ~/.config/tpk/github-pats.json at boot time).
-    try {
-      spawnFn('claude', [
-        'mcp',
-        'add',
-        '-s',
-        'user',
-        '-t',
-        'stdio',
-        '-e',
-        `GITHUB_ACCOUNT=${key}`,
-        '--',
-        `github-${key}`,
-        wrapperPath,
-      ]);
-      console.log(c.green(`MCP server 'github-${key}' added`));
-      registered.add(key);
-    } catch {
-      // SECURITY: failure log must NOT include the PAT or any portion of
-      // github-pats.json contents (V-4)
-      console.log(c.red(`Failed to add MCP server 'github-${key}'`));
-    }
-  }
-
-  return registered;
-}
-
-/**
- * Removes stale github-<key> MCP registrations from ~/.claude.json where
- * <key> is no longer present in desiredKeys.
- *
- * Data source: ~/.claude.json direct read — NOT claude mcp list.
- * Reads ~/.claude.json at top-level key `mcpServers` (object: server name -> config).
- * Verified against claude --version 2.1.119 on 2026-04-23 by inspecting a live
- * ~/.claude.json with at least one user-scope MCP server registered.
- * If a future claude release moves user-scope MCP state to a different key, update
- * the path and re-record the verified version above. Do NOT add a sidecar fallback
- * (~/.claude/.mcp-github-keys.json) -- the direct-read path is the only supported
- * mechanism.
- *
- * @param desiredKeys - The set of account keys currently desired.
- * @param homedir - Injectable for testing; defaults to os.homedir().
- * @param spawnFn - Injectable for testing; defaults to execFileSync.
- * @param warnFn - Injectable for testing; defaults to console.log yellow.
- */
-export function removeStaleGithubRegistrations(
-  desiredKeys: Set<string>,
+export function removeGithubWrapperServers(
   homedir: string = os.homedir(),
   spawnFn: SpawnFn = defaultSpawn,
   warnFn: WarnFn = defaultWarn,
 ): void {
-  removeStalePrefixedRegistrations(
-    'github',
+  const removed = removeRegistrationsMatching(
     'GitHub',
-    desiredKeys,
+    (_name, config) =>
+      typeof config === 'object' &&
+      config !== null &&
+      'command' in config &&
+      typeof config.command === 'string' &&
+      path.basename(config.command) === GITHUB_WRAPPER_NAME,
     homedir,
     spawnFn,
     warnFn,
   );
+
+  if (removed.length > 0) {
+    const staleEntries = new Set(removed.map((name) => `mcp__${name}__*`));
+    rewriteManagedAllowList(
+      'GitHub',
+      (tool) => staleEntries.has(tool),
+      new Set(),
+      homedir,
+      warnFn,
+    );
+  }
+
+  fs.rmSync(path.join(homedir, '.claude', 'wrappers', GITHUB_WRAPPER_NAME), {
+    force: true,
+  });
 }
 
 /**
  * Removes stale `<prefix>-<key>` MCP registrations from ~/.claude.json where
- * <key> is not in desiredKeys. Shared by the GitHub and Grafana per-instance
- * registrations; see removeStaleGithubRegistrations for the data-source notes.
+ * <key> is not in desiredKeys. Used by the Grafana and ArgoCD per-instance
+ * registrations.
  *
- * @param prefix - Server-name prefix, e.g. "github" matches "github-<key>".
- * @param label - Human-readable name used in warnings, e.g. "GitHub".
+ * @param prefix - Server-name prefix, e.g. "grafana" matches "grafana-<key>".
+ * @param label - Human-readable name used in warnings, e.g. "Grafana".
  */
 function removeStalePrefixedRegistrations(
   prefix: string,
@@ -589,6 +453,47 @@ function removeStalePrefixedRegistrations(
   spawnFn: SpawnFn,
   warnFn: WarnFn,
 ): void {
+  // Match <prefix>-<suffix> — .+ intentionally matches underscores, dots,
+  // hyphens (a superset of every per-instance key validator). `prefix` is a
+  // fixed lowercase literal supplied by callers, so it needs no escaping.
+  const PREFIX_RE = new RegExp(`^${prefix}-(.+)$`);
+
+  removeRegistrationsMatching(
+    label,
+    (name) => {
+      const match = PREFIX_RE.exec(name);
+      return match !== null && !desiredKeys.has(match[1]!);
+    },
+    homedir,
+    spawnFn,
+    warnFn,
+  );
+}
+
+/**
+ * Removes every user-scope MCP server from ~/.claude.json for which `matches`
+ * returns true, using `claude mcp remove`, and returns the names of the servers
+ * that were removed. A failed removal is skipped, not retried, and does not
+ * abort the rest.
+ *
+ * Data source: ~/.claude.json direct read — NOT claude mcp list.
+ * Reads ~/.claude.json at top-level key `mcpServers` (object: server name -> config).
+ * Verified against claude --version 2.1.119 on 2026-04-23 by inspecting a live
+ * ~/.claude.json with at least one user-scope MCP server registered.
+ * If a future claude release moves user-scope MCP state to a different key, update
+ * the path and re-record the verified version above. Do NOT add a sidecar fallback --
+ * the direct-read path is the only supported mechanism.
+ *
+ * @param label - Human-readable name used in warnings, e.g. "GitHub".
+ * @param matches - Receives a server name and its raw config entry.
+ */
+function removeRegistrationsMatching(
+  label: string,
+  matches: (name: string, config: unknown) => boolean,
+  homedir: string,
+  spawnFn: SpawnFn,
+  warnFn: WarnFn,
+): string[] {
   const claudeStorePath = path.join(homedir, '.claude.json');
 
   let raw: string;
@@ -600,7 +505,7 @@ function removeStalePrefixedRegistrations(
       (err as NodeJS.ErrnoException).code === 'ENOENT'
     ) {
       // No Claude CLI state present — nothing to clean
-      return;
+      return [];
     }
     throw err;
   }
@@ -612,7 +517,7 @@ function removeStalePrefixedRegistrations(
     warnFn(
       `Warning: ~/.claude.json contains invalid JSON -- skipping stale ${label} MCP cleanup`,
     );
-    return;
+    return [];
   }
 
   if (
@@ -621,71 +526,29 @@ function removeStalePrefixedRegistrations(
     !('mcpServers' in parsed)
   ) {
     // No mcpServers key — nothing to clean
-    return;
+    return [];
   }
 
   const mcpServers = (parsed as Record<string, unknown>)['mcpServers'];
   if (typeof mcpServers !== 'object' || mcpServers === null) {
-    return;
+    return [];
   }
 
-  // Match <prefix>-<suffix> — .+ intentionally matches underscores, dots,
-  // hyphens (a superset of every per-instance key validator). `prefix` is a
-  // fixed lowercase literal supplied by callers, so it needs no escaping.
-  const PREFIX_RE = new RegExp(`^${prefix}-(.+)$`);
+  const removed: string[] = [];
+  for (const [serverName, config] of Object.entries(
+    mcpServers as Record<string, unknown>,
+  )) {
+    if (!matches(serverName, config)) continue;
 
-  for (const serverName of Object.keys(mcpServers as Record<string, unknown>)) {
-    const match = PREFIX_RE.exec(serverName);
-    if (!match) continue;
-    const suffix = match[1]!;
-    if (desiredKeys.has(suffix)) continue;
-
-    // This registration is stale — remove it
     try {
       spawnFn('claude', ['mcp', 'remove', '-s', 'user', serverName]);
       console.log(c.green(`Removed stale MCP registration '${serverName}'`));
+      removed.push(serverName);
     } catch {
       // Best-effort — do not abort
     }
   }
-}
-
-/**
- * Injects per-account mcp__github-<key>__* allow-list entries into the
- * installed ~/.claude/settings.json.
- *
- * Constitution check (Principle 2 — Install-time Self-Containment):
- * The file being mutated is ~/.claude/settings.json (the installed copy at
- * the destination, NOT the source claude/settings.json). Mutations happen
- * at install time only; the resulting ~/.claude/settings.json is fully
- * self-contained and contains no back-references to the repo.
- *
- * Atomic via temp + rename. Two concurrent install.sh runs are last-writer-wins
- * on the rename — the file will not corrupt, but one set of edits may be lost.
- * This is acceptable because parallel installs of this repo are not a supported
- * workflow.
- *
- * @param accountKeys - The set of successfully-registered account keys.
- * @param homedir - Injectable for testing; defaults to os.homedir().
- * @param warnFn - Injectable for testing; defaults to console.log yellow.
- */
-export function updateGithubAllowList(
-  accountKeys: Set<string>,
-  homedir: string = os.homedir(),
-  warnFn: WarnFn = defaultWarn,
-): void {
-  // Regex for existing GitHub allow-list entries — matches same character
-  // class as key validator ^[a-zA-Z0-9_.-]+$ so underscore/dot/hyphen keys
-  // are correctly cleaned. Must NOT use [^_]+ (would miss underscore keys, F-10).
-  const GITHUB_PATTERN_RE = /^mcp__github-[a-zA-Z0-9_.-]+__\*$/;
-
-  rewriteManagedAllowList(
-    'GitHub',
-    (tool) => GITHUB_PATTERN_RE.test(tool),
-    new Set([...accountKeys].map((k) => `mcp__github-${k}__*`)),
-    homedir,
-    warnFn,
-  );
+  return removed;
 }
 
 /**
@@ -695,7 +558,15 @@ export function updateGithubAllowList(
  * dropped, desired entries already present keep their position, and missing
  * ones are appended in sorted order. Unmanaged entries are untouched.
  *
- * See updateGithubAllowList for the self-containment and atomicity notes.
+ * Constitution check (Principle 2 — Install-time Self-Containment): the file
+ * mutated is the installed ~/.claude/settings.json at the destination, NOT the
+ * source claude/settings.json. Mutations happen at install time only; the
+ * resulting file is fully self-contained and has no back-references to the repo.
+ *
+ * Atomic via temp + rename. Two concurrent install.sh runs are last-writer-wins
+ * on the rename — the file will not corrupt, but one set of edits may be lost.
+ * This is acceptable because parallel installs of this repo are not a supported
+ * workflow.
  *
  * @param label - Human-readable name used in warnings, e.g. "GitHub".
  */
@@ -823,8 +694,8 @@ export function removeLegacyGrafanaRegistration(
  * warning) when the file is absent.
  *
  * Throws on malformed YAML or a file whose top level is not
- * `{ clusters: [...] }`, matching registerGithubAccounts' fail-loud handling
- * of a malformed credentials file. Error messages never include file contents.
+ * `{ clusters: [...] }`, so a malformed credentials file fails the install
+ * loudly. Error messages never include file contents.
  *
  * @param homedir - Injectable for testing; defaults to os.homedir().
  * @param warnFn - Injectable for testing; defaults to console.log yellow.
@@ -1506,17 +1377,16 @@ export function installMcpServers(repoRoot: string): void {
 
   writeStamps(STAMPS_PATH, updatedStamps);
 
-  // GitHub multi-account registration sequence.
-  // Runs after wrapper-copy completes (installDir in main.ts:29 ran before us).
+  // Runs after wrapper-copy completes (installDir in main.ts ran before us).
   assertWrappersDirNotWorldWritable(); // V-5: warn if wrappers dir is group/world-writable
+
+  // GitHub MCP servers are not registered; remove any left by earlier installs.
   removeLegacyGithubRegistration(); // unconditional upgrade migration
-  const registeredKeys = registerGithubAccounts(); // may be empty
-  removeStaleGithubRegistrations(registeredKeys); // clean even when empty
-  updateGithubAllowList(registeredKeys); // clean even when empty
+  removeGithubWrapperServers();
 
   // Grafana per-cluster registration sequence (read-only, one server per
-  // cluster with a viewer_token). Same shape as the GitHub sequence above,
-  // plus agent `tools:` expansion. The settings merge and agent copy ran
+  // cluster with a viewer_token), plus agent `tools:` expansion. The settings
+  // merge and agent copy ran
   // before us (installClaudeWhitelist in main.ts), so we edit installed files.
   removeLegacyGrafanaRegistration(); // unconditional upgrade migration
   const grafanaIds = registerGrafanaClusters(loadGrafanaViewerClusters());

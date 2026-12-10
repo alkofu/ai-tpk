@@ -19,28 +19,16 @@ Currently configured servers:
   On each run, the installer also removes the legacy single `grafana` registration (previously configured per session by `tpk`), removes stale `grafana-<id>` registrations and their `mcp__grafana-<id>__*` allow-list entries, drops the legacy `mcp__grafana__<tool>` allow-list entries, and auto-approves each registered server with one `mcp__grafana-<id>__*` entry (safe because every server is read-only). Agents that restrict their tools (Tracebloom, Windwarden) list `mcp__grafana__*` in their `tools:` frontmatter as a placeholder; the installer expands it in the installed copy to one `mcp__grafana-<id>__*` entry per registered cluster, because Claude Code does not support wildcards in the server-name part of a tool rule.
 
   Each server is a separate process started with every session. With many clusters, expect a slower session start; tool search (`ENABLE_TOOL_SEARCH`) keeps their tool definitions out of the context until they are needed.
-- **GitHub MCP Server** (`@modelcontextprotocol/server-github@2025.4.8`) — Multi-account GitHub repository, issue, PR, and code search access via `~/.config/tpk/github-pats.json`. Define your accounts as a flat JSON object mapping account names to PATs:
+- **GitHub** — No GitHub MCP server is registered. GitHub access goes through the `gh` CLI, which the agents and skills in this repository already use for pull requests, issues, and stacks. The `@modelcontextprotocol/server-github` package is archived and unmaintained, and `gh` makes a maintained replacement unnecessary.
 
-  ```json
-  {"personal": "ghp_xxx", "work": "ghp_yyy"}
-  ```
-
-  **Set the file mode to `0600` immediately after creation: `chmod 600 ~/.config/tpk/github-pats.json`.** The file holds long-lived GitHub PATs in plaintext; on multi-user hosts a default umask (`022`) leaves it world-readable. The wrapper refuses to read the file at MCP-server boot if the mode is broader than `0600`, and the installer prints a warning.
-
-  Each key becomes the suffix of a registered MCP server (`github-personal`, `github-work`) and a tool namespace (`mcp__github-personal__*`, `mcp__github-work__*`). Account keys must match `^[a-zA-Z0-9_.-]+$`.
-
-  The wrapper at `~/.claude/wrappers/mcp-github.sh` selects the token at runtime via the `GITHUB_ACCOUNT` env var injected by the installer. **The PAT is not stored in `~/.claude.json`**; rotating the token in `~/.config/tpk/github-pats.json` takes effect on the next MCP server boot without re-running `install.sh`.
-
-  The wrapper invokes **`pnpx`** (pnpm's equivalent of the npm runner) because this repository uses pnpm. Users without pnpm installed must install it (<https://pnpm.io/installation>) before GitHub MCP servers can spawn. The wrapper pins `@modelcontextprotocol/server-github@2025.4.8` to protect against any future "latest" publish on the abandoned package name (archived 2025-05-29; the Docker-based successor `ghcr.io/github/github-mcp-server` is not used here to avoid a Docker dependency).
-
-  If `~/.config/tpk/github-pats.json` is missing or empty (`{}`) at install time, GitHub MCP setup is skipped with a yellow warning and installation continues. On each run, the installer also removes the legacy `github` (no suffix) registration, removes stale `github-<key>` registrations, and removes stale `mcp__github-<key>__*` allow-list entries for keys no longer present in the PATs file.
+  On each run, the installer removes the GitHub MCP servers that earlier versions registered through `~/.claude/wrappers/mcp-github.sh`, their `mcp__github-<key>__*` allow-list entries, the installed wrapper, and the legacy `github` (no suffix) registration. Servers are matched by the wrapper they launch, so a `github-*` server you registered yourself is left alone. `~/.config/tpk/github-pats.json` is never touched; delete it yourself if you no longer need it.
 - **ArgoCD MCP Servers** (`argocd-mcp@0.9.0`) — Read-only ArgoCD application, resource, event, and log access, with **one always-on server per ArgoCD cluster**. Define your clusters in `~/.config/tpk/argocd-accounts.json` as a JSON object mapping cluster ids to `{ url, token }` pairs:
 
   ```json
   { "prod": { "url": "https://argocd.prod.example.com", "token": "..." }, "staging": { "url": "https://argocd.staging.example.com", "token": "..." } }
   ```
 
-  **Set the file mode to `0600` immediately after creation: `chmod 600 ~/.config/tpk/argocd-accounts.json`.** ArgoCD tokens are equivalent in sensitivity to GitHub PATs; the wrapper refuses to read the file if the mode is broader than `0600`.
+  **Set the file mode to `0600` immediately after creation: `chmod 600 ~/.config/tpk/argocd-accounts.json`.** ArgoCD tokens are long-lived credentials; the wrapper refuses to read the file if the mode is broader than `0600`.
 
   Every cluster with an `http(s)` `url` and a non-empty `token` becomes a registered MCP server (`argocd-prod`, …) and a tool namespace (`mcp__argocd-prod__*`). Clusters failing either check are skipped with a warning. Cluster ids must match `^[a-zA-Z0-9-]+$` — letters, digits, and hyphens only, for the same tool-name reason as Grafana cluster ids.
 

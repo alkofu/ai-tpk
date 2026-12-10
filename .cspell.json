@@ -129,7 +129,6 @@
     "pipefail",
     "PKCE",
     "pipx",
-    "pnpx",
     "prereq",
     "venv",
     "prioritised",

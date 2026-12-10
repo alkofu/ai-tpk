@@ -8,12 +8,11 @@ If you have used a previous version of this tool (before the rename to `tpk`), t
 
 - The new launcher binary is installed as `~/bin/tpk`. The legacy binary at `~/bin/` under the old name is **not** removed by `install.sh` — you may delete it manually when you are ready.
 - Your saved launcher config is **copied** (not moved) from the old config directory to `~/.config/tpk/config.json` on install. The legacy file is preserved — you may delete it manually.
-- The three previously root-level config files are **copied** (not moved) into `~/.config/tpk/` on install. Each file is copied from `~/.config/<filename>` to `~/.config/tpk/<filename>`:
+- The two previously root-level config files are **copied** (not moved) into `~/.config/tpk/` on install. Each file is copied from `~/.config/<filename>` to `~/.config/tpk/<filename>`:
   - `~/.config/tpk/argocd-accounts.json`
-  - `~/.config/tpk/github-pats.json`
   - `~/.config/tpk/grafana-clusters.yaml`
   - Legacy files at the old root-level `~/.config/` paths are preserved — you may delete them manually.
-- All three of `argocd-accounts.json`, `github-pats.json`, and `grafana-clusters.yaml` must henceforth live under `~/.config/tpk/` to be read by the launcher, installer, and MCP wrappers. The runtime code no longer reads from the old root-level paths.
+- Both `argocd-accounts.json` and `grafana-clusters.yaml` must henceforth live under `~/.config/tpk/` to be read by the launcher, installer, and MCP wrappers. The runtime code no longer reads from the old root-level paths.
 
 ## Overview
 

@@ -64,6 +64,14 @@ pnpm test
 
 This runs all test files colocated with source under `src/installer/` and `src/launcher/` (files matching `*.test.ts`) with isolated temporary directories. For more details, see the `*.test.ts` files beside their respective source modules.
 
+The shell hooks in `claude/hooks/` have their own test scripts (`test-*.sh`), which feed JSON payloads to the hook and assert on its output. Run all of them with:
+
+```bash
+pnpm run test:hooks
+```
+
+The command exits non-zero if any script fails, and CI runs it on every pull request. The scripts need `bash` and `jq`.
+
 ### Code Quality: Linting and Formatting
 
 The project uses **oxlint** (TypeScript linter) and **oxfmt** (code formatter) to maintain consistent code quality. An `.editorconfig` file at the repo root configures indent style, line endings, charset, trailing whitespace, and final newlines for editors that support it.
@@ -153,7 +161,7 @@ When making changes to this repository:
 1. **Setup** — Follow the Development Setup section above to install dependencies and build the bundle
 2. **Make changes** — Edit TypeScript files in `src/installer/` or `src/launcher/`, or configuration files in `claude/`
 3. **Build and reinstall** — Run `pnpm run build` to rebuild the installer bundle, then `./install.sh` to deploy to `~/.claude/`, then `./clean-backups.sh` to remove stale backups. The `/build-and-install` repo-scope slash command automates all three steps in sequence.
-4. **Test** — Run `pnpm test` to execute the test suite
+4. **Test** — Run `pnpm test` to execute the test suite, and `pnpm run test:hooks` if you changed anything in `claude/hooks/`
 5. **Lint and format** — Run `pnpm run format` to auto-fix TypeScript formatting, then `pnpm run lint` to verify code quality, `pnpm run lint:md` to verify Markdown style, `pnpm run lint:yaml` to verify YAML style, and `pnpm run spellcheck` to verify spelling
 6. **Commit and push** — The pre-push hook (Lefthook) automatically verifies that all pushed commits authored by the current user (per `git config user.email`) are cryptographically signed and runs linting and format checks; both must pass before pushing
 

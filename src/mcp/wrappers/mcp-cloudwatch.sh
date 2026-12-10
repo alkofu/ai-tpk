@@ -19,7 +19,7 @@ if [[ -n "${AWS_PROFILE:-}" ]]; then
   fi
   export AWS_PROFILE
   echo "CloudWatch MCP: using AWS profile '$AWS_PROFILE'" >&2
-  exec uvx awslabs.cloudwatch-mcp-server@0.3.1 "$@"
+  exec uvx awslabs.cloudwatch-mcp-server@0.3.2 "$@"
 fi
 
 # Neither dotfile nor env var provided a profile -- fail helpfully

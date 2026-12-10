@@ -35,6 +35,25 @@ All Bash tool usage is governed by `claude/references/bash-style.md`. The rules 
 - If a simpler approach exists than what was requested, say so before proceeding.
 - When you are confused or lack sufficient context, stop and ask. Do not guess.
 
+## MCP Before CLI
+
+For services with an MCP server, use the MCP tools first for reads, with the target environment selected explicitly. Fall back to the CLI only if the MCP tools are unavailable or fail, and then pass the environment on the CLI too (for example `kubectl --context <name>`). Never rely on a current or default context.
+
+| Service | MCP server(s) | How the target is selected |
+|---------|---------------|----------------------------|
+| Kubernetes | `kubernetes` | `context` parameter |
+| CloudWatch | `cloudwatch` | `profile_name` and `region` parameters |
+| GCP logs | `gcp-observability` | `resourceNames` (project) |
+| Argo CD | `argocd-expert-workspace-<env>-<region>` | one server per environment |
+| Grafana | `grafana-<cloud>-<env>-<region>` | one server per environment |
+| GitHub | none used | `gh` CLI (the GitHub MCP server was removed in favor of `gh`) |
+
+Read-only `kubectl config` subcommands (`get-contexts`, `view`) don't need a context.
+
+## Approval for Writes
+
+Ask before any write to a live system: cluster changes, cloud resources, Grafana dashboards, alert rules, incidents, tickets, or messages to other people. Show the target (context, profile, or server), the exact change, and its effect, then wait for approval. An approval covers only that action. Reads and local edits in the worktree don't need approval. `git` and `gh` are exempt.
+
 ## Code Comments
 
 Comments describe the code as it is now, never the change that produced it. No "now uses X", "previously Y", "no longer", "changed from", or "added to fix #123" — that history belongs in the commit message and PR description. Full rule: `~/.claude/references/implementation-standards.md`.

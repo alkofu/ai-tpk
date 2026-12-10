@@ -22,4 +22,4 @@ if [[ ! -f "$KUBECONFIG" ]]; then
 fi
 
 echo "Kubernetes MCP: read-only, pass 'context' on every call" >&2
-exec npx --yes mcp-server-kubernetes@4.1.9 "$@"
+exec npx --yes mcp-server-kubernetes@4.2.5 "$@"

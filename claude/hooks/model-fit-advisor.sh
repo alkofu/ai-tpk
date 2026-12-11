@@ -185,8 +185,10 @@ process_start_epoch() {
   printf '%s' "$(($(date +%s) - ((10#$days * 86400) + (10#$h * 3600) + (10#$m * 60) + 10#$s)))"
 }
 
+# GNU stat first: on GNU, `stat -f` prints filesystem info to stdout before failing, which would pollute the result
+# if the BSD form ran first. On macOS, `stat -c` fails without output and falls through to the BSD form.
 file_mtime() {
-  stat -f %m "$1" 2>/dev/null || stat -c %Y "$1" 2>/dev/null || true
+  stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || true
 }
 
 # Resolves the model the session is running as. /model saves its choice to settings, so a settings file written

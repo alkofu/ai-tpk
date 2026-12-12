@@ -1232,6 +1232,57 @@ export function updateArgoCdAllowList(
   );
 }
 
+// ---------------------------------------------------------------------------
+// Slack plugin
+// ---------------------------------------------------------------------------
+
+/** Plugin name in the official marketplace. */
+const SLACK_PLUGIN = 'slack';
+
+/** GitHub source of the official Claude Code plugin marketplace. */
+const OFFICIAL_MARKETPLACE_SOURCE = 'anthropics/claude-plugins-official';
+
+/**
+ * Installs the Slack plugin (`slack@claude-plugins-official`) at user scope.
+ * The plugin registers Slack's hosted MCP server and authenticates through
+ * OAuth on first use, so the installer handles no credentials and cannot
+ * restrict the plugin to read-only access. For that reason the plugin's tools
+ * are not added to the settings.json allow-list.
+ *
+ * `--marketplace` adds the official marketplace first when it is not yet
+ * known, so a fresh install works; re-running is a no-op once the plugin is
+ * installed. Installation is best-effort: a failure (for example no network or
+ * no GitHub access) prints a warning with the manual command and does not
+ * abort the install.
+ *
+ * @param spawnFn - Injectable for testing; defaults to execFileSync.
+ * @param warnFn - Injectable for testing; defaults to console.log yellow.
+ * @returns true when the plugin is installed, false when installation failed.
+ */
+export function installSlackPlugin(
+  spawnFn: SpawnFn = defaultSpawn,
+  warnFn: WarnFn = defaultWarn,
+): boolean {
+  try {
+    spawnFn('claude', [
+      'plugin',
+      'install',
+      SLACK_PLUGIN,
+      '--marketplace',
+      OFFICIAL_MARKETPLACE_SOURCE,
+      '-s',
+      'user',
+    ]);
+  } catch {
+    warnFn(
+      `Warning: failed to install the Slack plugin -- run: claude plugin install ${SLACK_PLUGIN}@claude-plugins-official`,
+    );
+    return false;
+  }
+  console.log(c.green("Slack plugin 'slack' installed"));
+  return true;
+}
+
 export function installMcpServers(repoRoot: string): void {
   // Check claude CLI availability
   try {
@@ -1401,4 +1452,8 @@ export function installMcpServers(repoRoot: string): void {
   const argoCdIds = registerArgoCdClusters(loadArgoCdClusters());
   removeStaleArgoCdRegistrations(argoCdIds); // clean even when empty
   updateArgoCdAllowList(argoCdIds); // clean even when empty
+
+  // Slack ships as a Claude Code plugin (hosted MCP server, OAuth), not as an
+  // entry in mcp-servers.json.
+  installSlackPlugin();
 }

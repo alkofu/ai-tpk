@@ -1,7 +1,7 @@
 import { parseArgs } from './cli.js';
 import { installDir } from './fs-utils.js';
 import { installClaudeWhitelist } from './claude.js';
-import { installMcpServers } from './mcp.js';
+import { installMcpServers } from './mcp/index.js';
 import { installLauncherScript } from './launcher-install.js';
 import { c } from './colors.js';
 import { fileURLToPath } from 'node:url';

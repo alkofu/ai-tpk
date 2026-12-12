@@ -162,6 +162,10 @@
   "env": {
     "CLAUDE_CODE_FORK_SUBAGENT": "0"
   },
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/.claude/scripts/statusline.sh"
+  },
   "model": "haiku",
   "defaultMode": "dontAsk",
   "enabledPlugins": {},

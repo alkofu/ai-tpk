@@ -163,6 +163,20 @@ Each key is a cluster id; letters, digits, and hyphens only. It names the MCP se
 
 Every cluster with an `http(s)` `url` and a `token` gets its own read-only MCP server (`MCP_READ_ONLY=true`), always on in every session. Re-run `install.sh` after adding, removing, or renaming a cluster; token changes take effect on the next session without reinstalling. See [docs/MCP.md § Server Roster](/docs/MCP.md#server-roster) for how registration and allow-listing work.
 
+## Slack Configuration
+
+Slack is configured by the installer, not by the `tpk` wizard. Without any configuration, `install.sh` installs the official Slack plugin, which brings both the Slack skills and commands (`/slack:summarize-channel`, …) and its own connection to Slack's hosted MCP server. To get Slack's tools from a different MCP server, for example one your organization runs, or to skip Slack entirely, create `~/.config/tpk/slack.json` and re-run `./install.sh`:
+
+```jsonc
+{ "provider": "plugin" }   // the default: the plugin and its own server
+{ "provider": "mcp", "name": "slack-enterprise", "url": "https://slack-mcp.example.com/mcp" }
+{ "provider": "none" }     // no Slack setup
+```
+
+With `"provider": "mcp"`, the installer still installs the plugin for its skills and commands, and also registers a remote HTTP MCP server called `name` (default `slack`; letters, digits, and hyphens only) at `url`, which must be `https`. Sign in to that server with `/mcp`. The plugin's own server stays registered but unauthenticated; leave it signed out. The plugin's skills name Slack tools without a server prefix (`slack_read_channel`), so they work with any Slack MCP server that offers the same tools, including servers that prefix the tool names.
+
+The file holds no credentials, so it needs no special mode. A file the installer cannot use (invalid JSON, unknown `provider`, missing or non-`https` `url`, invalid `name`) skips Slack setup with a warning. Re-running `install.sh` leaves an unchanged registration alone, so your sign-in is kept. Changing the `url` replaces the registration. Changing the `name` or switching back to `plugin` does not remove the old server; remove it yourself with `claude mcp remove -s user <name>`.
+
 ## Environment Variables Set by tpk
 
 When you select CloudWatch:

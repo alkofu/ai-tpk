@@ -50,6 +50,15 @@ For services with an MCP server, use the MCP tools first for reads, with the tar
 
 Read-only `kubectl config` subcommands (`get-contexts`, `view`) don't need a context.
 
+## Read-Only First
+
+Use the least-privileged access that does the job. Unless the task is to write or change something:
+
+- **MCP:** if two servers can serve the request, use the read-only one.
+- **CLI:** if there are two profiles, contexts, users, or credentials for the same target, use the read-only one. If the tool has a read-only flag or mode (for example `--read-only`, `--disable-write`), pass it.
+
+If you can't tell which option is read-only, check the server instructions or the tool's help once. If that doesn't settle it, use the option that looks least privileged and say which one you used. Ask only if the task is a write, or if the only candidates are clearly write-capable. When the task is a write, use the write-capable option and follow "Approval for Writes". `git`, `gh`, and the local file system are exempt.
+
 ## Approval for Writes
 
 Ask before any write to a live system: cluster changes, cloud resources, Grafana dashboards, alert rules, incidents, tickets, or messages to other people. Show the target (context, profile, or server), the exact change, and its effect, then wait for approval. An approval covers only that action. Reads and local edits in the worktree don't need approval. `git` and `gh` are exempt.

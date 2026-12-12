@@ -25,6 +25,7 @@ import {
   registerArgoCdClusters,
   removeStaleArgoCdRegistrations,
   updateArgoCdAllowList,
+  installSlackPlugin,
 } from './mcp.js';
 
 // ---------------------------------------------------------------------------
@@ -1471,5 +1472,48 @@ describe('updateArgoCdAllowList', () => {
     writeSettings(fakeHome, ['Read', 'mcp__argocd-old__*']);
     updateArgoCdAllowList(new Set(), fakeHome, () => {});
     assert.deepStrictEqual(readSettings(fakeHome)['allowedTools'], ['Read']);
+  });
+});
+
+describe('installSlackPlugin', () => {
+  it('installs slack from the official marketplace at user scope', () => {
+    const calls: SpawnCall[] = [];
+    const ok = installSlackPlugin(
+      (cmd, args) => calls.push({ cmd, args }),
+      () => assert.fail('must not warn on success'),
+    );
+
+    assert.equal(ok, true);
+    assert.deepStrictEqual(calls, [
+      {
+        cmd: 'claude',
+        args: [
+          'plugin',
+          'install',
+          'slack',
+          '--marketplace',
+          'anthropics/claude-plugins-official',
+          '-s',
+          'user',
+        ],
+      },
+    ]);
+  });
+
+  it('warns with the manual command and does not throw when the install fails', () => {
+    const warnings: string[] = [];
+    const ok = installSlackPlugin(
+      () => {
+        throw new Error('install failed');
+      },
+      (msg) => warnings.push(msg),
+    );
+
+    assert.equal(ok, false);
+    assert.equal(warnings.length, 1);
+    assert.match(
+      warnings[0]!,
+      /claude plugin install slack@claude-plugins-official/,
+    );
   });
 });

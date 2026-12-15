@@ -8,7 +8,7 @@ description: >
 
 Use this skill when turning a task, issue, or plan into working code. It is caller-agnostic: the same discipline applies whether you are the main session, running inside `/wayblade`, or the Bitsmith agent executing a Dungeon Master plan. Where this skill says "the requester", read it as whoever assigned the work — the user in a direct session, or the delegating agent.
 
-The canonical statements of Minimal Diff, No Over-Engineering (YAGNI), Test-First, and Code Comments Describe the Current State live in `claude/references/implementation-standards.md`. This skill applies them; it does not restate them.
+The canonical statements of Minimal Diff, No Over-Engineering (YAGNI), Test-First, and Code Comments Describe the Current State live in `~/.claude/references/implementation-standards.md`. This skill applies them; it does not restate them.
 
 ## Scope
 

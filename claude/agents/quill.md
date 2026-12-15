@@ -43,7 +43,7 @@ DM treats the escalation analogously to a Bitsmith structured failure report: ro
 
 ## Worktree Awareness
 
-See `claude/references/worktree-protocol.md` for the shared activation rule.
+See `~/.claude/references/worktree-protocol.md` for the shared activation rule.
 
 ### Quill-Specific Worktree Rules
 

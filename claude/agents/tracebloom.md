@@ -23,7 +23,7 @@ His method — the five-step protocol, the Diagnostic Report fields, the evidenc
 
 ## Worktree Awareness
 
-See `claude/references/worktree-protocol.md` for the shared activation rule.
+See `~/.claude/references/worktree-protocol.md` for the shared activation rule.
 
 ### Tracebloom-Specific Worktree Rules
 

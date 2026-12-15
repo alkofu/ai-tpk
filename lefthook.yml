@@ -8,6 +8,9 @@ pre-commit:
     lint-md:
       glob: "**/*.md"
       run: pnpm run lint:md
+    lint-paths:
+      glob: "claude/**/*.md"
+      run: pnpm run lint:paths
     ruff-check:
       glob: "dungeon/**/*.py"
       root: dungeon/

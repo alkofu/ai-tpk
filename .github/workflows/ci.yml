@@ -40,6 +40,9 @@ jobs:
       - name: Lint markdown
         run: pnpm run lint:md
 
+      - name: Check installed artifact paths
+        run: pnpm run lint:paths
+
       - name: Spell check
         run: pnpm run spellcheck
 

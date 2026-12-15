@@ -2,7 +2,7 @@
 
 This template is used by DM in Phase 2 step 4 every time a plan revision is delegated back to Pathfinder, including subsequent revision rounds. The `REVISION_MODE` and `USER_FLAGS` lines are revision-specific additions outside the canonical Worktree Context Block.
 
-   (The four canonical Worktree Context Block lines below — `WORKING_DIRECTORY`, `WORKTREE_BRANCH`, `REPO_SLUG`, and the trailing scope sentence — are defined in `claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template. `REVISION_MODE` and `USER_FLAGS` are revision-specific additions. Per the format-change protocol defined in that subsection, do not edit the canonical lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
+   (The four canonical Worktree Context Block lines below — `WORKING_DIRECTORY`, `WORKTREE_BRANCH`, `REPO_SLUG`, and the trailing scope sentence — are defined in `~/.claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template. `REVISION_MODE` and `USER_FLAGS` are revision-specific additions. Per the format-change protocol defined in that subsection, do not edit the canonical lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
 
    ```
    REVISION_MODE: true

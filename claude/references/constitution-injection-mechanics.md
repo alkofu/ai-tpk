@@ -1,8 +1,8 @@
 # Project Constitution Injection — Implementation Mechanics
 
-This file documents the implementation mechanics of project-constitution injection, complementing the always-on invariants defined in the `### Project Constitution Injection` section of `claude/agents/dungeonmaster.md`.
+This file documents the implementation mechanics of project-constitution injection, complementing the always-on invariants defined in the `### Project Constitution Injection` section of `~/.claude/agents/dungeonmaster.md`.
 
-The mechanics below describe DM's implementation specifically. Other delegating root contexts (e.g., the Wayblade delivery skill) follow the same shared block format (see `claude/references/constitution-block-format.md`) but may differ in worktree resolution and placement mechanics.
+The mechanics below describe DM's implementation specifically. Other delegating root contexts (e.g., the Wayblade delivery skill) follow the same shared block format (see `~/.claude/references/constitution-block-format.md`) but may differ in worktree resolution and placement mechanics.
 
 ## Bootstrap exception
 
@@ -18,5 +18,5 @@ The mechanics below describe DM's implementation specifically. Other delegating 
 
 ## Injection placement (full ordering rules)
 
-- For Pathfinder and Bitsmith delegations: insert the injected block **after** the Worktree Context Block (`WORKING_DIRECTORY:` / `WORKTREE_BRANCH:` / `REPO_SLUG:` lines and the trailing scope sentence) and **before** the task-specific delegation content (e.g., `## Investigation Request`, `## Confirmed Scope`, `## Plan to Revise`, or the equivalent task header for the delegation type). When `DOCS_HINT: true` is also being emitted (because `--docs` was detected in the user's message body — per the DOCS_HINT propagation rule in Phase 1 step 3 of claude/agents/dungeonmaster.md), it is placed **after** the Project Constitution Injection block and **before** the task-specific delegation content. Full delegation-prompt order for Pathfinder and Bitsmith is therefore: Worktree Context Block → Project Constitution Injection (when present) → `DOCS_HINT: true` (when present) → task-specific content. Both Constitution Injection and `DOCS_HINT: true` are composed by DM at delegation time; neither is part of any static template.
+- For Pathfinder and Bitsmith delegations: insert the injected block **after** the Worktree Context Block (`WORKING_DIRECTORY:` / `WORKTREE_BRANCH:` / `REPO_SLUG:` lines and the trailing scope sentence) and **before** the task-specific delegation content (e.g., `## Investigation Request`, `## Confirmed Scope`, `## Plan to Revise`, or the equivalent task header for the delegation type). When `DOCS_HINT: true` is also being emitted (because `--docs` was detected in the user's message body — per the DOCS_HINT propagation rule in Phase 1 step 3 of ~/.claude/agents/dungeonmaster.md), it is placed **after** the Project Constitution Injection block and **before** the task-specific delegation content. Full delegation-prompt order for Pathfinder and Bitsmith is therefore: Worktree Context Block → Project Constitution Injection (when present) → `DOCS_HINT: true` (when present) → task-specific content. Both Constitution Injection and `DOCS_HINT: true` are composed by DM at delegation time; neither is part of any static template.
 - For Ruinor delegations: Ruinor does not receive the Worktree Context Block (per the rule above). Insert the injected block at the very top of the delegation prompt, before any task-specific content.

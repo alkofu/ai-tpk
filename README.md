@@ -30,6 +30,8 @@ cd ai-tpk
 ./install.sh
 ```
 
+A fresh clone has no pre-built installer, so `install.sh` builds `dist/installer.js` automatically on first run. This requires Node.js >= 18.18.0, [pnpm](https://pnpm.io/installation), and network access.
+
 See [docs/INSTALLATION.md](/docs/INSTALLATION.md) for prerequisites, development setup, updating, and backup recovery.
 
 ## Three Ways to Work

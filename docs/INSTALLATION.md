@@ -4,7 +4,7 @@ This guide covers the installation lifecycle for ai-tpk: cloning, running instal
 
 ## Prerequisites
 
-Node.js >= 18.18.0 is required to run `install.sh`. The installer is implemented in TypeScript and pre-built to a standalone bundle (`dist/installer.js`) via esbuild.
+Node.js >= 18.18.0 is required to run `install.sh`. The installer is implemented in TypeScript and bundled to a standalone file (`dist/installer.js`) via esbuild. The bundle is a gitignored build artifact, not part of the repository, so a fresh clone also needs [pnpm](https://pnpm.io/installation) and network access: when `dist/installer.js` is missing, `install.sh` runs `pnpm install --frozen-lockfile && pnpm run build` automatically before installing.
 
 ## Quick Install
 
@@ -52,7 +52,7 @@ After setup, you can test changes locally. Lefthook runs shellcheck + markdownli
 
 The installation logic is implemented in TypeScript under `src/installer/`. See the source files there for implementation details.
 
-The `install.sh` shim in the repo root runs the pre-built esbuild bundle (`dist/installer.js`) and verifies Node.js >= 18.18.0 is available.
+The `install.sh` shim in the repo root runs the esbuild bundle (`dist/installer.js`), building it first if it is missing, and verifies Node.js >= 18.18.0 is available.
 
 ### Running Tests
 
@@ -108,7 +108,7 @@ Lefthook runs signed-commit verification, lint, format, shell format-check, spel
 
 **Auto-Rebuild Hooks (dist bundle staleness):**
 
-Because `dist/installer.js` and `dist/launcher.cjs` are pre-built bundles checked into the repo, they can go stale relative to their TypeScript sources after operations like `git pull` or `git rebase`. Lefthook's `post-merge`, `post-checkout`, and `post-rewrite` hooks run `scripts/rebuild-dist-if-installer-changed.js`, which inspects the changed files and runs `pnpm run build` (regenerating both bundles) whenever `src/installer/**`, `src/launcher/**`, `build.ts`, or `package.json` are affected. Coverage varies by hook:
+Because `dist/installer.js` and `dist/launcher.cjs` are gitignored build outputs that persist in your working tree, they can go stale relative to their TypeScript sources after operations like `git pull` or `git rebase`. Lefthook's `post-merge`, `post-checkout`, and `post-rewrite` hooks run `scripts/rebuild-dist-if-installer-changed.js`, which inspects the changed files and runs `pnpm run build` (regenerating both bundles) whenever `src/installer/**`, `src/launcher/**`, `build.ts`, or `package.json` are affected. Coverage varies by hook:
 
 | Hook | Covered operations |
 | --- | --- |
@@ -120,7 +120,7 @@ Because `dist/installer.js` and `dist/launcher.cjs` are pre-built bundles checke
 
 **Existing-maintainer activation requirement:** after pulling this change, existing maintainers must run `pnpm install` (or `pnpm exec lefthook install`) **once** so Lefthook regenerates the `.git/hooks/post-merge`, `post-checkout`, and `post-rewrite` shims for the newly added hook types. Until this is done, the auto-rebuild silently does nothing.
 
-**Fresh-clone limitation:** a brand-new clone has no git hooks installed until the first `pnpm install` (via the `prepare` script, which runs `lefthook install`), so the very first build must still be run manually (`pnpm run build`). This onboarding gap is unrelated to the hooks above and out of scope for this change.
+**Fresh-clone limitation:** a brand-new clone has no git hooks installed until the first `pnpm install` (via the `prepare` script, which runs `lefthook install`), so the auto-rebuild cannot produce the first bundle. `install.sh` covers that case itself: when `dist/installer.js` is missing it runs `pnpm install --frozen-lockfile && pnpm run build`. Later staleness is handled by the hooks above.
 
 ### Code Quality: Shell Linting and Formatting
 

@@ -21,7 +21,7 @@ Bitsmith is the forge executor. Her task spectrum spans more than any other agen
 `model: inherit` makes her default tier whatever the DM session is running — appropriate for the bulk of Scoped work — while leaving two clean levers open:
 
 - **Per-invocation override at the DM call site** — the DM can pass `model: haiku` when Tracebloom has already confirmed Trivial tier (see Section 4).
-- **Bitsmith's own Phase 1 classifier** — she records a recommended tier and surfaces any mismatch (see `claude/agents/bitsmith.md`, Phase 1 section) so the DM can decide whether to re-delegate.
+- **Bitsmith's own Phase 1 classifier** — she records a recommended tier and surfaces any mismatch (see `~/.claude/agents/bitsmith.md`, Phase 1 section) so the DM can decide whether to re-delegate.
 
 No other agent has this breadth of task scope, so `model: inherit` is not a default for the system — it is a deliberate choice for Bitsmith specifically.
 
@@ -47,7 +47,7 @@ All 14 agents now use short aliases (`sonnet`, `opus`, `haiku`, `inherit`) in th
 
 ## 4. Per-Invocation Override Discipline
 
-The only documented call site for a per-invocation `model:` parameter is the trivial-fix delegation to Bitsmith in `claude/agents/dungeonmaster.md`. At that call site the DM passes `model: haiku` because Tracebloom's `Recommended next action` field provides independent confirmation that the work is Trivial tier — the DM does not need to rely solely on Bitsmith's self-classification.
+The only documented call site for a per-invocation `model:` parameter is the trivial-fix delegation to Bitsmith in `~/.claude/agents/dungeonmaster.md`. At that call site the DM passes `model: haiku` because Tracebloom's `Recommended next action` field provides independent confirmation that the work is Trivial tier — the DM does not need to rely solely on Bitsmith's self-classification.
 
 Any future call site that wants to use a per-invocation model override must:
 

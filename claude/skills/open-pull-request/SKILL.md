@@ -105,7 +105,7 @@ The description must be honest: describe what the diff does, not what was planne
    - If the rebase exits with **zero** → proceed to step 7 (Push).
    - If the rebase exits **non-zero** → continue to 6c.2.
 
-   **6c.2** — Apply the procedure in `claude/references/conflict-resolution-rebase.md`. In this
+   **6c.2** — Apply the procedure in `~/.claude/references/conflict-resolution-rebase.md`. In this
    skill's context, "incoming branch" is the PR's branch and "upstream" is `main`. The reference
    handles detection, resolution, and the `git rebase --continue` cycle including all abort and
    round-counter cases. After the procedure completes successfully (the reference reports the rebase
@@ -230,7 +230,7 @@ Closes #N
 
 **Issue filing is opt-in:** The PR is opened unlinked by default. Never ask whether to file an issue. Only when the user's request explicitly asks for an issue to be opened (e.g. "open a PR and file an issue") does the executing agent file a brand-new issue and link it to this PR. This step runs **after workflow step 7 (Push) has succeeded and immediately before workflow step 8 (Open PR)**, so that an aborted earlier step (e.g., step 6's rebase) cannot orphan a freshly-filed issue.
 
-- **Explicit request:** Page in and execute `claude/references/draft-issue-protocol.md` (the same invocation `/feature --file-issue` uses; the protocol requires no changes), then append the resulting `Closes #N` line (derived from the issue number the protocol returns) verbatim to the end of the PR body, exactly as an upstream-supplied closing keyword would have been appended. If an upstream closing keyword already exists, do not file another issue.
+- **Explicit request:** Page in and execute `~/.claude/references/draft-issue-protocol.md` (the same invocation `/feature --file-issue` uses; the protocol requires no changes), then append the resulting `Closes #N` line (derived from the issue number the protocol returns) verbatim to the end of the PR body, exactly as an upstream-supplied closing keyword would have been appended. If an upstream closing keyword already exists, do not file another issue.
 - **No explicit request:** Proceed unchanged — the PR is opened with no linked issue and no closing keyword beyond any upstream-supplied ones.
 - **Mid-flow abort/cancel/decline fallback:** `draft-issue-protocol.md` was written for the top-level `/draft-issue` session, so two of its branches end the whole session — its gh-auth pre-flight ("### Pre-flight: gh auth status check") on a non-zero `gh auth status`, and its final confirmation ("### User confirmation before delegation") if the user rejects the drafted issue. When the protocol is invoked from `/open-pr`, those "end the session" branches are reinterpreted as "return control to `/open-pr` and open the PR with no linked issue and no closing keyword." This reinterpretation is caller-side only and does not alter `draft-issue-protocol.md`; no abort, cancel, decline, or gh-auth failure during the inline protocol may terminate the PR-opening flow.
 - **Standing guardrail:** filing is limited to a brand-new issue; there is no path to look up, search, or enter an existing issue number.
@@ -256,7 +256,7 @@ After push, open with draft + assignee, e.g. `gh pr create --draft --assignee @m
 
 ## Pre-flight checklist
 
-- [ ] **GitHub account and commit author**: Verified per the account probe in `claude/references/github-auth-probe.md` (extract `{owner}/{repo}`, probe with `gh api`, switch accounts if needed, verify commit author email)
+- [ ] **GitHub account and commit author**: Verified per the account probe in `~/.claude/references/github-auth-probe.md` (extract `{owner}/{repo}`, probe with `gh api`, switch accounts if needed, verify commit author email)
 - [ ] **Branch has no existing PR**: Verified that the current branch has no open or merged PR—if one exists, switched to main, fetched latest, and created a new branch
 - [ ] **Before push**: all tracked changes (and intended new files) are **committed**—`git status` shows nothing that still needs committing for work going into the PR
 - [ ] **Synced with main**: Fetched origin, rebased onto `refs/remotes/origin/main`; if conflicts were resolved, `validate-before-pr` was re-run and passed
@@ -284,5 +284,5 @@ When inline comments or change requests arrive:
 ## Relationship to other skills
 
 - **Commits**: Follow **commit-message-guide** for message bodies and footers. It also documents **WIP** and **fixup!** subject lines—pair fixup commits with `git rebase -i --autosquash` to merge them into the target commit.
-- **Sync with main**: Step 6 fetches remote refs and rebases the branch onto `refs/remotes/origin/main` with automated conflict resolution before pushing. The conflict-resolution algorithm is defined in `claude/references/conflict-resolution-rebase.md`; step 6c.2 delegates to that reference. The `/sync-pr` command performs the same rebase logic independently for post-PR-creation syncing. If conflicts were resolved during the rebase, `validate-before-pr` is re-run before proceeding to push.
+- **Sync with main**: Step 6 fetches remote refs and rebases the branch onto `refs/remotes/origin/main` with automated conflict resolution before pushing. The conflict-resolution algorithm is defined in `~/.claude/references/conflict-resolution-rebase.md`; step 6c.2 delegates to that reference. The `/sync-pr` command performs the same rebase logic independently for post-PR-creation syncing. If conflicts were resolved during the rebase, `validate-before-pr` is re-run before proceeding to push.
 - **MCP / automation**: Skills named like “open-pull-request” on catalogs (e.g. [MCP Market](https://mcpmarket.com/tools/skills/open-pull-request)) usually wrap the same steps; this document defines **naming** and **titles** so any tool or CLI you use stays consistent.

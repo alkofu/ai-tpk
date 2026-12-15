@@ -123,7 +123,7 @@ Created with `git commit --fixup=<commit-hash>` for automatic squashing during r
 
 Before creating a commit, verify:
 
-- [ ] **GitHub account**: Verified per the account probe in `claude/references/github-auth-probe.md` (extract `{owner}/{repo}`, probe with `gh api`, switch accounts if needed)
+- [ ] **GitHub account**: Verified per the account probe in `~/.claude/references/github-auth-probe.md` (extract `{owner}/{repo}`, probe with `gh api`, switch accounts if needed)
 - [ ] Code builds successfully
 - [ ] All tests pass
 - [ ] Code is formatted (run formatter)

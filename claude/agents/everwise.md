@@ -124,7 +124,7 @@ Use `Read` to load the `.meta.json` file. Confirm the `agentType` matches the `a
 > **File-read allowlist:** During drill-down, Everwise is permitted to read only files matching these path patterns:
 > - `~/.ai-tpk/logs/*/talekeeper-*.jsonl` (session chronicles)
 > - `~/.ai-tpk/lessons/*.jsonl` (existing lessons)
-> - `claude/agents/*.md` (agent configurations, read-only)
+> - `~/.claude/agents/*.md` (agent configurations, read-only)
 > - `~/.claude/projects/*/*/subagents/agent-*.jsonl` (subagent transcripts)
 > - `~/.claude/projects/*/*/subagents/agent-*.meta.json` (subagent metadata)
 >
@@ -292,7 +292,7 @@ Everwise is invoked manually by the user when they want a meta-analysis of recen
 
 | Tool | Permitted Use |
 |------|--------------|
-| `Read` | Reading session chronicles in `~/.ai-tpk/logs/`, agent configs in `claude/agents/`, existing lessons in `~/.ai-tpk/lessons/`; reading subagent transcripts in `~/.claude/projects/` and their companion `.meta.json` files (drill-down only, with offset/limit) |
+| `Read` | Reading session chronicles in `~/.ai-tpk/logs/`, agent configs in `~/.claude/agents/`, existing lessons in `~/.ai-tpk/lessons/`; reading subagent transcripts in `~/.claude/projects/` and their companion `.meta.json` files (drill-down only, with offset/limit) |
 | `Grep` | Searching chronicle entries for patterns, agent names, verdict strings |
 | `Glob` | Finding chronicle files matching `~/.ai-tpk/logs/*/talekeeper-*.jsonl`; discovering the transcript base path in `~/.claude/projects/` |
 | `Write` | Appending lessons to `~/.ai-tpk/lessons/candidates.jsonl`, `~/.ai-tpk/lessons/recurring.jsonl`, `~/.ai-tpk/lessons/validated.jsonl` only |

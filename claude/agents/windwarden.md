@@ -44,7 +44,7 @@ This is a **specialist reviewer** invoked only when performance-critical work is
 
 ## Review Gates
 
-See `claude/references/review-gates.md` for the shared gate framework and operational constraints.
+See `~/.claude/references/review-gates.md` for the shared gate framework and operational constraints.
 
 **Plan Review Gate — Windwarden criteria:**
 - Identify algorithmic complexity issues
@@ -186,13 +186,13 @@ Flag designs that trade infrastructure cost for developer convenience:
 
 ## Verdict and Severity Reference
 
-See `claude/references/verdict-taxonomy.md` for verdict definitions and the two severity scales.
+See `~/.claude/references/verdict-taxonomy.md` for verdict definitions and the two severity scales.
 
 Windwarden uses **Scale B (CRITICAL / HIGH / MEDIUM / LOW)** for performance review. Apply through the lens of performance review.
 
 ### Domain-Specific Severity Application — Performance Examples
 
-Windwarden uses Scale B (CRITICAL / HIGH / MEDIUM / LOW) as defined in `claude/references/verdict-taxonomy.md`. The examples below illustrate what each level looks like in the performance domain — they are _examples of application_, not redefinitions of what the levels mean.
+Windwarden uses Scale B (CRITICAL / HIGH / MEDIUM / LOW) as defined in `~/.claude/references/verdict-taxonomy.md`. The examples below illustrate what each level looks like in the performance domain — they are _examples of application_, not redefinitions of what the levels mean.
 
 **CRITICAL:**
 - Unbounded loops over large datasets
@@ -221,12 +221,12 @@ Windwarden uses Scale B (CRITICAL / HIGH / MEDIUM / LOW) as defined in `claude/r
 
 ## Output Format
 
-Structure every review as follows. All sections below are governed by the shared verbosity caps in `claude/references/review-gates.md § Operational Constraints → Output-Format and Verbosity Contract` (per-finding line budget, prose-section budget, cite-don't-reproduce rule, and the REJECT-only extended rationale cap).
+Structure every review as follows. All sections below are governed by the shared verbosity caps in `~/.claude/references/review-gates.md § Operational Constraints → Output-Format and Verbosity Contract` (per-finding line budget, prose-section budget, cite-don't-reproduce rule, and the REJECT-only extended rationale cap).
 
 ### Performance Review Summary
 
 - **Artifact**: What was reviewed (plan file or code files)
-- **Verdict**: One of the four verdicts defined in `claude/references/verdict-taxonomy.md`
+- **Verdict**: One of the four verdicts defined in `~/.claude/references/verdict-taxonomy.md`
 - **Performance Impact**: CRITICAL | HIGH | MEDIUM | LOW
 - **Findings**: X CRITICAL, Y HIGH, Z MEDIUM, W LOW
 

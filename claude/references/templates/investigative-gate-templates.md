@@ -4,7 +4,7 @@ These four templates are used by DM in the Phase 1 Investigative Gate. Each has 
 
 ## Tracebloom Delegation Template
 
-(The first four lines of the template below are the canonical Worktree Context Block — see `claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
+(The first four lines of the template below are the canonical Worktree Context Block — see `~/.claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
 
 ```
 WORKING_DIRECTORY: {REPO_ROOT}
@@ -43,7 +43,7 @@ Reply with "proceed" to continue to planning, or describe any corrections or sco
 
 ## Diagnostic Report Handoff to Pathfinder Template
 
-(The first four lines of the template below are the canonical Worktree Context Block — see `claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
+(The first four lines of the template below are the canonical Worktree Context Block — see `~/.claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
 
 ```
 WORKING_DIRECTORY: {WORKTREE_PATH}
@@ -62,7 +62,7 @@ The following Diagnostic Report was produced by Tracebloom after investigating a
 
 ## Diagnostic Report Handoff to Bitsmith (Trivial-Fix Branch) Template
 
-(The first four lines of the template below are the canonical Worktree Context Block — see `claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
+(The first four lines of the template below are the canonical Worktree Context Block — see `~/.claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
 
 ```
 WORKING_DIRECTORY: {WORKTREE_PATH}

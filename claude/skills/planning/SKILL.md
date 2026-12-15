@@ -38,7 +38,7 @@ When one approach is clearly better, or the trade-off is minor, decide yourself 
 - **Atomic steps** — each step addresses exactly one testable concern. If a step's acceptance criterion needs "and" to be complete ("X is renamed *and* Y is updated"), split it. Atomicity wins over the 3-6 guide.
 - **Do not split a single concern** across sub-steps (2a/2b/2c for one route's setup) — that is noise.
 - **Verifiable acceptance** — every step ends with an acceptance criterion that shows the intent was achieved, not merely that a file exists.
-- **Test-first annotation** — for steps with behavioral acceptance criteria ("given X, the system does Y"), mark `**test-first:** true` so implementation starts with a failing test (see `claude/references/implementation-standards.md`). Do not mark steps whose criteria are purely structural ("file exists", "config is valid YAML").
+- **Test-first annotation** — for steps with behavioral acceptance criteria ("given X, the system does Y"), mark `**test-first:** true` so implementation starts with a failing test (see `~/.claude/references/implementation-standards.md`). Do not mark steps whose criteria are purely structural ("file exists", "config is valid YAML").
 - **Classify complexity** and record it in the plan (see section 4a). Ask for approval of the plan only when it is complex.
 
 ### 4a. Complexity and approval

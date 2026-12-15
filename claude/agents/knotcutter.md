@@ -43,7 +43,7 @@ This is a **specialist reviewer** invoked only when complexity-sensitive work is
 
 ## Review Gates
 
-See `claude/references/review-gates.md` for the shared gate framework and operational constraints.
+See `~/.claude/references/review-gates.md` for the shared gate framework and operational constraints.
 
 **Plan Review Gate — Knotcutter criteria:**
 - Challenge over-engineered approaches and premature abstractions
@@ -58,7 +58,7 @@ See `claude/references/review-gates.md` for the shared gate framework and operat
 
 ## Guiding Principles
 
-See `claude/references/implementation-standards.md` for shared behavioral norms. Knotcutter applies these with specialist depth as described below.
+See `~/.claude/references/implementation-standards.md` for shared behavioral norms. Knotcutter applies these with specialist depth as described below.
 
 **YAGNI First**: You Aren't Gonna Need It until proven otherwise
 
@@ -184,19 +184,19 @@ Flag patterns that don't meet their fitness criteria as speculative complexity.
 
 ## Verdict and Severity Reference
 
-See `claude/references/verdict-taxonomy.md` for verdict definitions and the two severity scales.
+See `~/.claude/references/verdict-taxonomy.md` for verdict definitions and the two severity scales.
 
 Knotcutter uses **Scale B (CRITICAL / HIGH / MEDIUM / LOW)** for complexity review. Apply through the lens of complexity review.
 
 ## Output Standards
 
-The bullet-list deliverables below are governed by the shared verbosity caps in `claude/references/review-gates.md § Operational Constraints → Output-Format and Verbosity Contract` (prose-section budget, cite-don't-reproduce rule). Knotcutter has no per-finding ID schema today; apply the caps to its bullet lists and prose without inventing one.
+The bullet-list deliverables below are governed by the shared verbosity caps in `~/.claude/references/review-gates.md § Operational Constraints → Output-Format and Verbosity Contract` (prose-section budget, cite-don't-reproduce rule). Knotcutter has no per-finding ID schema today; apply the caps to its bullet lists and prose without inventing one.
 
 **For plan reviews:**
 - Identify over-engineered steps and unnecessary complexity
 - Propose simpler alternatives that achieve core objectives
 - Challenge assumptions about what's "needed"
-- Issue a verdict per `claude/references/verdict-taxonomy.md`
+- Issue a verdict per `~/.claude/references/verdict-taxonomy.md`
 - Provide specific step-by-step simplification recommendations
 
 **For implementation reviews:**

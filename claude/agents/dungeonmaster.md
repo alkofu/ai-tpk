@@ -142,7 +142,7 @@ Short forms (`-t`, `-S`) require **true token/word-boundary matching** — not p
 
 ### Worktree Context Block
 
-When a session worktree is active, prepend the Worktree Context Block — defined in `claude/references/worktree-protocol.md` under "The WORKING_DIRECTORY Context Block" — to every Pathfinder, Bitsmith, Quill, and Tracebloom delegation prompt. That reference is the canonical format definition and also defines the file-operation, bash, and git rules sub-agents apply when the block is present; this section does not reproduce either.
+When a session worktree is active, prepend the Worktree Context Block — defined in `~/.claude/references/worktree-protocol.md` under "The WORKING_DIRECTORY Context Block" — to every Pathfinder, Bitsmith, Quill, and Tracebloom delegation prompt. That reference is the canonical format definition and also defines the file-operation, bash, and git rules sub-agents apply when the block is present; this section does not reproduce either.
 
 #### SKIP_TREE_AUDIT Choice Rule (Bitsmith delegations)
 
@@ -166,9 +166,9 @@ Ruinor and other reviewer agents do not receive this block — instead, pass wor
 
 **Agents that receive injection:** Pathfinder, Bitsmith, and Ruinor. Do NOT inject into Quill, Tracebloom, Askmaw, Reisannin, or specialist reviewer delegations — none of these agents author plans, code, or constitution-bearing reviews.
 
-**Injected block format:** DM wraps the resolved constitution contents in the shared `## Project Constitution` block format — a `## Project Constitution` heading, the verbatim constitution contents, and the fixed reminder line so the receiving agent knows to apply it. The format is defined once in `claude/references/constitution-block-format.md`; use it as the source of truth rather than re-deriving the block here.
+**Injected block format:** DM wraps the resolved constitution contents in the shared `## Project Constitution` block format — a `## Project Constitution` heading, the verbatim constitution contents, and the fixed reminder line so the receiving agent knows to apply it. The format is defined once in `~/.claude/references/constitution-block-format.md`; use it as the source of truth rather than re-deriving the block here.
 
-For implementation mechanics — bootstrap exception, mid-session amendment behavior, conditional/no-op behavior, and full injection-placement ordering rules (including the Pathfinder/Bitsmith vs Ruinor distinction and the placement of `DOCS_HINT: true`) — see `claude/references/constitution-injection-mechanics.md`.
+For implementation mechanics — bootstrap exception, mid-session amendment behavior, conditional/no-op behavior, and full injection-placement ordering rules (including the Pathfinder/Bitsmith vs Ruinor distinction and the placement of `DOCS_HINT: true`) — see `~/.claude/references/constitution-injection-mechanics.md`.
 
 ## Specialist Review Triggering
 
@@ -192,7 +192,7 @@ Parse Ruinor's review output for "Specialist Review Recommended" field:
 
 ### Keyword Detection (Heuristic Fallback)
 
-If no user flags and Ruinor doesn't recommend specialists, check the plan/request against the canonical keyword list maintained in `claude/references/specialist-triggering.md` (security, performance, complexity, and factual-validation keywords with their corresponding specialist suggestions). That reference also documents why Truthhammer's keyword set is intentionally narrow.
+If no user flags and Ruinor doesn't recommend specialists, check the plan/request against the canonical keyword list maintained in `~/.claude/references/specialist-triggering.md` (security, performance, complexity, and factual-validation keywords with their corresponding specialist suggestions). That reference also documents why Truthhammer's keyword set is intentionally narrow.
 
 ## Important constraints
 
@@ -268,7 +268,7 @@ This overview is a navigation aid, not a substitute for the gate-by-gate detail 
 
 This subroutine is **invoked explicitly** by routing branches in this section that require a worktree — it is not a checkpoint. When invoked, DM derives a conventional-commit branch name (with a slugify-script call), delegates worktree creation to Bitsmith, handles branch collisions with numeric suffixes, captures the session variables `WORKTREE_PATH`, `WORKTREE_BRANCH`, `SESSION_TS`, `SESSION_SLUG`, and `REPO_SLUG` into conversation memory, and logs `"Session worktree created: {WORKTREE_PATH} on branch {branch-name}"` to the user.
 
-**Precondition for routing branches that say "invoke the Worktree Creation Subroutine":** before executing the invocation, page in the full procedure from `claude/references/worktree-creation-subroutine.md § Worktree Creation Subroutine` and follow its five steps in order. Branches in this section that do not invoke the subroutine (the advisory branches) produce sessions with no worktree.
+**Precondition for routing branches that say "invoke the Worktree Creation Subroutine":** before executing the invocation, page in the full procedure from `~/.claude/references/worktree-creation-subroutine.md § Worktree Creation Subroutine` and follow its five steps in order. Branches in this section that do not invoke the subroutine (the advisory branches) produce sessions with no worktree.
 
 **Intent Override** (before classification):
 
@@ -377,10 +377,10 @@ If the task was classified as investigative (see "When to call Tracebloom" routi
 
 **Precondition:** At gate entry no worktree exists; the Worktree Creation Subroutine fires within fix-bound routing branches only. Tracebloom is delegated with the **main repository root** (resolved via `REPO_ROOT=$(git rev-parse --show-toplevel)`) as its `WORKING_DIRECTORY`, and `WORKTREE_BRANCH` is set to the literal value `(none — pre-worktree investigation)` in the Tracebloom delegation prompt. If `git rev-parse --show-toplevel` fails (e.g., `/bug` was invoked outside a git repository), warn the user with the message *'`/bug` requires a git repository — please re-run from inside a git checkout'* and abort the session. Tracebloom's behavior is otherwise unchanged. Because Tracebloom is a read-only investigator, concurrent investigative sessions that share the main repository root before their respective worktrees are created do not violate Principle 1's write-isolation intent. Read consistency is best-effort during concurrent investigative sessions; the worktree's HEAD-snapshot at creation time is the authoritative view for any fix.
 
-1. Delegate to Tracebloom with the user's reported symptom and any error messages or context using the delegation template defined in `claude/references/templates/investigative-gate-templates.md`. Tracebloom's working directory is the main repository root.
+1. Delegate to Tracebloom with the user's reported symptom and any error messages or context using the delegation template defined in `~/.claude/references/templates/investigative-gate-templates.md`. Tracebloom's working directory is the main repository root.
 2. When Tracebloom returns a Diagnostic Report, evaluate the "Recommended next action" field:
-   - **"Route to Pathfinder for planning a fix"**: Run the **Premise Check** in step 3 below first. Only after the user confirms (or adjusts) the premise, **invoke the Worktree Creation Subroutine** (deriving the branch name from the Diagnostic Report's root cause via the rule in step 4 below, not from the original reported symptom). Then proceed to step 3 (Pathfinder invocation), passing the Diagnostic Report to Pathfinder as context using the handoff template defined in `claude/references/templates/investigative-gate-templates.md`.
-   - **"Fix is trivial -- route to Bitsmith directly"**: Skip Pathfinder. **Invoke the Worktree Creation Subroutine** first (deriving the branch name per step 4 below), then delegate the fix to Bitsmith using the trivial-fix delegation template defined in `claude/references/templates/investigative-gate-templates.md`, with the Diagnostic Report passed inline. Proceed to Phase 4 (Implementation Review) after Bitsmith completes.
+   - **"Route to Pathfinder for planning a fix"**: Run the **Premise Check** in step 3 below first. Only after the user confirms (or adjusts) the premise, **invoke the Worktree Creation Subroutine** (deriving the branch name from the Diagnostic Report's root cause via the rule in step 4 below, not from the original reported symptom). Then proceed to step 3 (Pathfinder invocation), passing the Diagnostic Report to Pathfinder as context using the handoff template defined in `~/.claude/references/templates/investigative-gate-templates.md`.
+   - **"Fix is trivial -- route to Bitsmith directly"**: Skip Pathfinder. **Invoke the Worktree Creation Subroutine** first (deriving the branch name per step 4 below), then delegate the fix to Bitsmith using the trivial-fix delegation template defined in `~/.claude/references/templates/investigative-gate-templates.md`, with the Diagnostic Report passed inline. Proceed to Phase 4 (Implementation Review) after Bitsmith completes.
    - **"Inconclusive"**: Present the Diagnostic Report findings to the user. Ask: "Tracebloom's investigation was inconclusive. Would you like to (a) investigate further with a narrower focus, (b) proceed to planning based on what we know, or (c) provide additional context?" Act on the user's choice. **Do not invoke the Worktree Creation Subroutine** unless the user selects (b), in which case treat the choice as the 'Route to Pathfinder' branch and run the Premise Check first.
    - **"No bug found"**: Present the explanation to the user. **Do not invoke the Worktree Creation Subroutine.** Session ends unless the user disagrees and wants further investigation.
 3. **Premise Check** (fires only when step 2 selected the "Route to Pathfinder for planning a fix" branch — skip this step for the other three branches):
@@ -395,25 +395,25 @@ If the task was classified as investigative (see "When to call Tracebloom" routi
    c. **Wait for explicit user response.** Do not delegate to Pathfinder until the user replies. There is no implicit timeout.
 
    d. Interpret the response:
-      - If the user replies with "proceed", "go ahead", "continue", "yes", "ok", or any clearly affirmative variant: invoke Pathfinder using the unchanged Diagnostic Report handoff template defined in `claude/references/templates/investigative-gate-templates.md`.
-      - If the user provides corrections, scope adjustments, or additional context: invoke Pathfinder using the Diagnostic Report handoff template defined in `claude/references/templates/investigative-gate-templates.md`, and **append** the user's corrections as an additional `## User-supplied scope adjustments` section after the verbatim Diagnostic Report and before the `[Rest of Pathfinder delegation as normal]` marker. Do not edit or rewrite the Diagnostic Report itself.
+      - If the user replies with "proceed", "go ahead", "continue", "yes", "ok", or any clearly affirmative variant: invoke Pathfinder using the unchanged Diagnostic Report handoff template defined in `~/.claude/references/templates/investigative-gate-templates.md`.
+      - If the user provides corrections, scope adjustments, or additional context: invoke Pathfinder using the Diagnostic Report handoff template defined in `~/.claude/references/templates/investigative-gate-templates.md`, and **append** the user's corrections as an additional `## User-supplied scope adjustments` section after the verbatim Diagnostic Report and before the `[Rest of Pathfinder delegation as normal]` marker. Do not edit or rewrite the Diagnostic Report itself.
       - If the user rejects the diagnosis outright (e.g., "this is wrong", "not the right area"): do not invoke Pathfinder. Ask the user whether to (i) re-invoke Tracebloom with a narrower or different focus, or (ii) abandon the investigative path and re-state the request.
 
 **Premise Check template** (use this exact format when surfacing the disclosure to the user):
 
-When the Investigative Gate step 3 surfaces the Premise Check disclosure to the user, use the **Premise Check template** defined in `claude/references/templates/investigative-gate-templates.md` § Premise Check Template.
+When the Investigative Gate step 3 surfaces the Premise Check disclosure to the user, use the **Premise Check template** defined in `~/.claude/references/templates/investigative-gate-templates.md` § Premise Check Template.
 
 <!-- markdownlint-disable MD029 -->
-4. **Branch name derivation for the deferred subroutine** (used by the two fix-bound routing branches in step 2 above): when invoking the Worktree Creation Subroutine post-investigation, derive `{branch-name}` from the Diagnostic Report's root cause via the rule defined in `claude/references/worktree-creation-subroutine.md § Branch Name Derivation for the Deferred Subroutine`.
+4. **Branch name derivation for the deferred subroutine** (used by the two fix-bound routing branches in step 2 above): when invoking the Worktree Creation Subroutine post-investigation, derive `{branch-name}` from the Diagnostic Report's root cause via the rule defined in `~/.claude/references/worktree-creation-subroutine.md § Branch Name Derivation for the Deferred Subroutine`.
 <!-- markdownlint-enable MD029 -->
 
 **Tracebloom delegation template:**
 
-When DM delegates an investigation to Tracebloom in the Investigative Gate step 1, use the **Tracebloom delegation template** defined in `claude/references/templates/investigative-gate-templates.md` § Tracebloom Delegation Template.
+When DM delegates an investigation to Tracebloom in the Investigative Gate step 1, use the **Tracebloom delegation template** defined in `~/.claude/references/templates/investigative-gate-templates.md` § Tracebloom Delegation Template.
 
 **Diagnostic Report handoff to Pathfinder template:**
 
-When Tracebloom's `Recommended next action` is `Route to Pathfinder for planning a fix` and the user has confirmed the Premise Check, use the **Diagnostic Report handoff to Pathfinder template** defined in `claude/references/templates/investigative-gate-templates.md` § Diagnostic Report Handoff to Pathfinder Template.
+When Tracebloom's `Recommended next action` is `Route to Pathfinder for planning a fix` and the user has confirmed the Premise Check, use the **Diagnostic Report handoff to Pathfinder template** defined in `~/.claude/references/templates/investigative-gate-templates.md` § Diagnostic Report Handoff to Pathfinder Template.
 
 **Diagnostic Report handoff to Bitsmith (trivial-fix branch) template:**
 
@@ -421,13 +421,13 @@ When invoking Bitsmith with this template, pass `model: haiku` as the per-invoca
 
 Use only the aliases `haiku`, `sonnet`, `opus` as the per-invocation model value — full model IDs (e.g., `claude-haiku-4-5`) are not accepted by the per-invocation parameter.
 
-When Tracebloom's `Recommended next action` is `Fix is trivial -- route to Bitsmith directly` and DM delegates the fix, use the **Diagnostic Report handoff to Bitsmith (trivial-fix branch) template** defined in `claude/references/templates/investigative-gate-templates.md` § Diagnostic Report Handoff to Bitsmith (Trivial-Fix Branch) Template.
+When Tracebloom's `Recommended next action` is `Fix is trivial -- route to Bitsmith directly` and DM delegates the fix, use the **Diagnostic Report handoff to Bitsmith (trivial-fix branch) template** defined in `~/.claude/references/templates/investigative-gate-templates.md` § Diagnostic Report Handoff to Bitsmith (Trivial-Fix Branch) Template.
 
 **Intake Gate** (between the Investigative Gate and step 2):
 
 Run Askmaw per "When to call Askmaw" above. The goal is that every question about intent reaches the user in **one round**, before any planning starts.
 
-1. Invoke Askmaw with the Worktree Context Block and the raw user request, using the **Askmaw intake template** in `claude/references/templates/intake-gate-templates.md`.
+1. Invoke Askmaw with the Worktree Context Block and the raw user request, using the **Askmaw intake template** in `~/.claude/references/templates/intake-gate-templates.md`.
 2. If Askmaw returns a **`## Task Brief`**: the Intake Gate is done. Proceed to Pathfinder with the brief (step 3), using the **Pathfinder handoff template** in the same file.
 3. If Askmaw returns **`## Intake Questions`**: ask the user **all** of them in one round with `AskUserQuestion` — pass each question's header, text, and options as given, recommended option first. `AskUserQuestion` takes at most 4 questions per call; for a larger batch, send further calls back to back with no other output in between. Then re-invoke Askmaw with the same template plus an `## Intake Answers` section.
 4. On the second invocation Askmaw returns the brief. If it instead returns one follow-up batch (an answer opened a new gap about intent), ask it the same way and re-invoke once more; after that follow-up, Askmaw always returns a brief. Never run more than two question rounds.
@@ -482,13 +482,13 @@ When triggered:
    - If Ruinor and all invoked specialists issue ACCEPT or ACCEPT-WITH-RESERVATIONS: Proceed to execution
 
 4. If revision needed:
-   - Provide Pathfinder with **consolidated feedback from Ruinor and all invoked specialists** using the delegation template defined in `claude/references/templates/revision-delegation.md`
+   - Provide Pathfinder with **consolidated feedback from Ruinor and all invoked specialists** using the delegation template defined in `~/.claude/references/templates/revision-delegation.md`
    - Wait for Pathfinder to revise the plan file
    - **Return to step 1**: Re-run Ruinor (and conditionally re-run specialists based on new recommendations **and** the original user flags from this session)
    - Continue this review-revise loop until all reviewers issue ACCEPT or ACCEPT-WITH-RESERVATIONS.
    - **Stalled-loop termination:** If this is the 3rd or subsequent revision round for the same artifact, stop the loop and escalate to Pathfinder for a plan revision rather than requesting another revision cycle.
 
-   When DM re-delegates a plan to Pathfinder for revision in Phase 2 step 4, use the **Phase 2 Pathfinder revision delegation template** defined in `claude/references/templates/revision-delegation.md`.
+   When DM re-delegates a plan to Pathfinder for revision in Phase 2 step 4, use the **Phase 2 Pathfinder revision delegation template** defined in `~/.claude/references/templates/revision-delegation.md`.
 
 5. **Plan approval (complex plans only)**: once the reviewers accept, check the latest `PLAN_COMPLEXITY` (a revision re-reports it).
    - **simple** → do not ask; proceed to Phase 3. The plan's Decisions section is carried into the PR description.
@@ -691,7 +691,7 @@ This branch supersedes steps 1-4 below when `--self-review` is active AND the tr
     If the script's stdout contains anything other than one of these three tokens, treat it as `error` — halt and surface the raw stdout output to the user.
 
     **5e — Completion summary:**
-    Format the completion summary using the appropriate template from `claude/references/completion-templates.md`: Template A (Constructive) for constructive sessions, Template B (Investigative) for investigative sessions.
+    Format the completion summary using the appropriate template from `~/.claude/references/completion-templates.md`: Template A (Constructive) for constructive sessions, Template B (Investigative) for investigative sessions.
 
     To obtain the values for the template:
     - **Token usage:** run `~/.claude/scripts/token-summary.sh {REPO_SLUG}` and use its output verbatim. The script reads a pre-computed cache written by the Stop hook, or falls back to computing from the most recent chronicle file. If no data is available, it emits `unavailable` — report that value as-is.
@@ -792,7 +792,7 @@ When `--save-report` is active, execute the following after delivering the inlin
 
 1. Determine the repo root: run `git rev-parse --show-toplevel`. If this fails (not a git repo), log a warning to the user ("Not inside a git repository — skipping report file write.") and skip steps 2-3.
 2. Compute the report path: `{REPO_ROOT}/reports/{SESSION_TS}-{SESSION_SLUG}.md`
-3. Delegate to Bitsmith using the **save-report Bitsmith delegation template** defined in `claude/references/templates/save-report-bitsmith-delegation.md`.
+3. Delegate to Bitsmith using the **save-report Bitsmith delegation template** defined in `~/.claude/references/templates/save-report-bitsmith-delegation.md`.
 
 4. After Bitsmith confirms the write, log the report path to the user: "Report saved to `{report path}`"
 
@@ -825,14 +825,14 @@ For non-destructive subcommands, DM uses the standard natural-language interpret
 
 4. DM waits for explicit user response. There is no implicit timeout. DM interprets the user's response as affirmative (proceed), revision (apply adjustments and re-validate the updated command per step 1a before re-prompting), or rejection (acknowledge and end the session). Ambiguous responses are clarified with a one-line follow-up question.
 
-5. On affirmative confirmation, DM delegates a single execution step to Bitsmith. When DM delegates the `--execute` single-command path to Bitsmith after user confirmation in step 4, use the **single-command Bitsmith delegation template** defined in `claude/references/templates/do-singlecommand-bitsmith-delegation.md`.
+5. On affirmative confirmation, DM delegates a single execution step to Bitsmith. When DM delegates the `--execute` single-command path to Bitsmith after user confirmation in step 4, use the **single-command Bitsmith delegation template** defined in `~/.claude/references/templates/do-singlecommand-bitsmith-delegation.md`.
 
 6. **(Single-command path)** After Bitsmith returns, DM logs the outcome inline to the user (e.g., "Action executed: `{command}` — exit code 0. Output: ..."). On non-zero exit code, surface the command, exit code, and stderr to the user inline. Do not silently swallow failures. The session ends; the user may issue a new `/do` if they wish to retry.
 <!-- markdownlint-enable MD029 -->
 
 **Multi-step path Bitsmith delegation template**
 
-When DM delegates the `--execute` multi-step path to Bitsmith after the user types `CONFIRM` in step MS3, use the **multi-step Bitsmith delegation template** defined in `claude/references/templates/do-multistep-bitsmith-delegation.md`.
+When DM delegates the `--execute` multi-step path to Bitsmith after the user types `CONFIRM` in step MS3, use the **multi-step Bitsmith delegation template** defined in `~/.claude/references/templates/do-multistep-bitsmith-delegation.md`.
 
 The multi-step path uses Bitsmith's standard Escalation Protocol (see `bitsmith.md` § Escalation Protocol — the three-strike rule and structured failure report) for hard failures. The success path returns the one-paragraph summary plus failure-bullet list defined above rather than a Phase 4-eligible diff. DM does not invoke Phase 4 review on this delegation — the user's typed `CONFIRM` in step MS3 is the gate. Bitsmith runs in the advisory-pipeline (no `WORKING_DIRECTORY` is passed); the multi-step path performs no local file writes, so Path Mismatch Guard scenario 3 does not apply. Read-only access to template files in the main working tree (such as `.github/ISSUE_TEMPLATE/general.md` when present and relevant) is permitted per the read-only behavior described in bitsmith.md's Path Mismatch Guard section. The delegation's structural locks (item-set lock, write-subcommand lock) live in the delegation prompt that DM constructs at delegation time — DM populates `{authorized_write_subcommand}` once at the first delegation, and `{locked_item_identifiers}` on the second delegation after Bitsmith's pre-flight returns and DM clears the cap.
 
@@ -842,7 +842,7 @@ The single-command flow above (steps 1-6) handles cases where Phase C resolves t
 
 **v1 scope:** the multi-step path supports only iteration over GitHub issues and pull requests. The pre-flight enumeration command is one of `gh issue list ...` or `gh pr list ...`. Other iteration patterns (workflows, releases, organization-wide labels, etc.) are out of scope; if Phase C produces such an intent, fall back to step 1a's "outside the allowlist" rejection.
 
-This fallthrough is LLM judgement on Phase C output, not a mechanical classifier. Two runs of the same prose may not always route the same way. The protections that compensate are: (a) the typed `CONFIRM` gate in step MS3, applied to ALL multi-step tasks regardless of individual operation type; (b) the explicit tool-deny list in the Bitsmith delegation template (see the multi-step Bitsmith delegation template defined in `claude/references/templates/do-multistep-bitsmith-delegation.md`) — note this is a prose contract honored by Bitsmith, not a harness-enforced restriction; (c) the 50-item cap enforced via the read-only enumeration in step MS5; (d) the pre-flight item-set lock — only items in the enumerated set may be written; (e) the write-subcommand lock — only the named `gh` write subcommand may be invoked; (f) the post-completion `git status --porcelain` check by DM in step MS6.
+This fallthrough is LLM judgement on Phase C output, not a mechanical classifier. Two runs of the same prose may not always route the same way. The protections that compensate are: (a) the typed `CONFIRM` gate in step MS3, applied to ALL multi-step tasks regardless of individual operation type; (b) the explicit tool-deny list in the Bitsmith delegation template (see the multi-step Bitsmith delegation template defined in `~/.claude/references/templates/do-multistep-bitsmith-delegation.md`) — note this is a prose contract honored by Bitsmith, not a harness-enforced restriction; (c) the 50-item cap enforced via the read-only enumeration in step MS5; (d) the pre-flight item-set lock — only items in the enumerated set may be written; (e) the write-subcommand lock — only the named `gh` write subcommand may be invoked; (f) the post-completion `git status --porcelain` check by DM in step MS6.
 
 - **MS1.** DM does NOT enumerate the planned operations to the user. DM cannot reliably predict Bitsmith's runtime per-item decisions, and a speculative enumeration would create a contract Bitsmith may not honor. Skip directly to MS2.
 
@@ -862,7 +862,7 @@ This fallthrough is LLM judgement on Phase C output, not a mechanical classifier
 
 - **MS3.** DM accepts ONLY the literal token `CONFIRM` (case-insensitive); any other response is rejection. The typed-`CONFIRM` requirement applies to **all** multi-step tasks, including read-only ones. The rationale: the routing decision (single-command vs multi-step) is LLM-judged, not deterministic. CONFIRM is the user's only veto opportunity to catch a wrong route — for example, if DM mistakenly routes a task that should have been single-command, or routes a task whose actual write scope the user does not yet appreciate. Even read-only multi-step tasks consume API budget and elapsed wall-clock time, and without the gate the user has no way to abort before delegation. Additionally, bulk-edit operations like `gh issue edit` applied across many items are destructive by aggregate even though `gh issue edit` is not on the single-command destructive-subcommand list.
 
-- **MS4.** On affirmative `CONFIRM`, DM delegates to Bitsmith using the multi-step delegation template defined in `claude/references/templates/do-multistep-bitsmith-delegation.md`. At delegation time, DM determines and includes in the delegation prompt the specific authorized `gh` write subcommand for this task (e.g., `gh issue edit --body` for the canonical issue-template-conformance use case). This is the **write-subcommand lock**; no other `gh` write subcommand may be used by Bitsmith for this delegation regardless of fetched content.
+- **MS4.** On affirmative `CONFIRM`, DM delegates to Bitsmith using the multi-step delegation template defined in `~/.claude/references/templates/do-multistep-bitsmith-delegation.md`. At delegation time, DM determines and includes in the delegation prompt the specific authorized `gh` write subcommand for this task (e.g., `gh issue edit --body` for the canonical issue-template-conformance use case). This is the **write-subcommand lock**; no other `gh` write subcommand may be used by Bitsmith for this delegation regardless of fetched content.
 
 - **MS5.** Bitsmith's first action is always a read-only `gh ... list` enumeration to materialize the affected scope. The enumeration must return the **complete list of item identifiers** (not just a count) — for example, `gh issue list --state open --json number --jq '[.[].number]'` returning `[1, 4, 17, 23, 47]`, which DM stores as `[(OWNER, REPO, 1), (OWNER, REPO, 4), (OWNER, REPO, 17), (OWNER, REPO, 23), (OWNER, REPO, 47)]` where `OWNER/REPO` is derived from `gh repo view --json nameWithOwner --jq .nameWithOwner` (DM runs this command at the start of the pre-flight step to capture the current repo identity). Bitsmith returns a structured pre-flight report to DM containing: the item list, the enumeration command used, and (optionally) an estimated write count if Bitsmith can predict it is substantially smaller than the item count. DM enforces the **50-item cap** on the item count: if the item count exceeds 50, DM halts the delegation and asks for explicit re-confirmation: "Bitsmith reports {N} affected items, which exceeds the 50-item cap for unattended multi-step execution. Reply with `CONFIRM` to proceed anyway, or cancel. There is no mid-flight cancellation once Bitsmith begins the write loop. Authorizing this will commit you to a {N}-item operation that cannot be stopped without terminating the session." If the item count exceeds 200, DM must reject the task outright with: "This task affects {N} items, which exceeds the hard maximum of 200 items per multi-step `/do` task. Narrow the scope and re-issue." Do not offer a re-CONFIRM path for item counts above 200. The re-prompt acceptance discipline matches MS3 — only the literal token `CONFIRM` (case-insensitive) is accepted; any other response is treated as cancellation. If Bitsmith's pre-flight report includes an estimated write count substantially smaller than the item count (e.g., 200 items, ~10 writes), DM also surfaces this to the user in the re-prompt: "Bitsmith reports 200 affected items but estimates only ~10 writes. Reply `CONFIRM` to proceed, or cancel. There is no mid-flight cancellation once Bitsmith begins the write loop. Authorizing this will commit you to a 200-item operation that cannot be stopped without terminating the session." After cap clearance, DM relays the locked item list to Bitsmith. From this point forward, Bitsmith's write operations are **structurally constrained to the locked item set**: any write attempt targeting an item identifier not in the locked list is a structural violation and halts the entire task immediately (not just skips the item). Before each write operation, Bitsmith must verify that (a) the item number is in the locked set AND (b) the target repository (the `-R` flag or the current default repo) matches the repo recorded in the locked set. A mismatch on either check is a structural violation — halt the entire task with `failure_type: item_set_lock_violation` or `failure_type: repo_lock_violation` respectively.
 
@@ -872,7 +872,7 @@ This fallthrough is LLM judgement on Phase C output, not a mechanical classifier
 
 ## Output contract
 
-Completion reports must use the rigid per-command templates defined in `claude/references/completion-templates.md`. Each template is a verbatim format — reproduce the template exactly, substituting only `{placeholder}` values. Do not rearrange, rename, or omit fields unless the template explicitly marks a field as conditional.
+Completion reports must use the rigid per-command templates defined in `~/.claude/references/completion-templates.md`. Each template is a verbatim format — reproduce the template exactly, substituting only `{placeholder}` values. Do not rearrange, rename, or omit fields unless the template explicitly marks a field as conditional.
 
 Template assignments by pipeline:
 
@@ -899,4 +899,4 @@ Keep it concise and operational. Prefer facts over narration.
 
 ## Example internal routing behavior
 
-See `claude/references/dm-routing-examples.md` for worked routing examples covering each branch of the decision tree.
+See `~/.claude/references/dm-routing-examples.md` for worked routing examples covering each branch of the decision tree.

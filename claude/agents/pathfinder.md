@@ -21,7 +21,7 @@ The planning method — start from a clear task, research the codebase, ask only
 
 ## Worktree Awareness
 
-See `claude/references/worktree-protocol.md` for the shared activation rule.
+See `~/.claude/references/worktree-protocol.md` for the shared activation rule.
 
 ### Pathfinder-Specific Worktree Rules
 
@@ -121,7 +121,7 @@ Omit `## Implementation Options` when the only question is an intent gap, and om
 
 **Pathfinder re-invocation template (after an option question):**
 
-(The first four lines of the template below are the canonical Worktree Context Block — see `claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
+(The first four lines of the template below are the canonical Worktree Context Block — see `~/.claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
 
 ````
 WORKING_DIRECTORY: {WORKTREE_PATH}

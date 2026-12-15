@@ -4,7 +4,7 @@ These two templates are used by DM in the Phase 1 Intake Gate. Each has a labele
 
 ## Askmaw Intake Template
 
-(The first four lines of the template below are the canonical Worktree Context Block — see `claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
+(The first four lines of the template below are the canonical Worktree Context Block — see `~/.claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
 
 ```
 WORKING_DIRECTORY: {WORKTREE_PATH}
@@ -29,7 +29,7 @@ Apply the clarify skill to the request below: scan the code, restate the task, a
 
 ## Pathfinder Handoff Template (When Brief Is Ready)
 
-(The first three lines of the template below are a partial Worktree Context Block — see `claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. The trailing scope sentence is intentionally omitted in this template. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
+(The first three lines of the template below are a partial Worktree Context Block — see `~/.claude/references/worktree-protocol.md` § Canonical Worktree Context Block Template for the source of truth. The trailing scope sentence is intentionally omitted in this template. Per the format-change protocol defined in that subsection, do not edit these lines in isolation; if the canonical format changes, update the subsection first, then update every consumer site in lockstep.)
 
 ```
 WORKING_DIRECTORY: ...

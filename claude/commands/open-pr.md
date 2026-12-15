@@ -15,7 +15,7 @@ If the inline `draft-issue-protocol.md` invocation aborts, is cancelled, the use
 
 ## Completion Report
 
-On successful PR creation, format the completion summary using Template C (Operational PR) from `claude/references/completion-templates.md`.
+On successful PR creation, format the completion summary using Template C (Operational PR) from `~/.claude/references/completion-templates.md`.
 
 Populate the fields as follows:
 - **PR** number, title: from the `gh pr create` output.

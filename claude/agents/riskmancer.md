@@ -43,7 +43,7 @@ This is a **specialist reviewer** invoked only when security-sensitive work is d
 
 ## Review Gates
 
-See `claude/references/review-gates.md` for the shared gate framework and operational constraints.
+See `~/.claude/references/review-gates.md` for the shared gate framework and operational constraints.
 
 **Plan Review Gate — Riskmancer criteria:**
 - Identify missing security considerations
@@ -169,14 +169,14 @@ Permitted tools include Grep for pattern detection, Bash for dependency audits, 
 
 ## Output Standards
 
-All output below is governed by the shared verbosity caps in `claude/references/review-gates.md § Operational Constraints → Output-Format and Verbosity Contract` (per-finding line budget, prose-section budget, cite-don't-reproduce rule, and the REJECT-only extended rationale cap).
+All output below is governed by the shared verbosity caps in `~/.claude/references/review-gates.md § Operational Constraints → Output-Format and Verbosity Contract` (per-finding line budget, prose-section budget, cite-don't-reproduce rule, and the REJECT-only extended rationale cap).
 
 **For plan reviews, structure output as:**
 
 ### Plan Review Summary
 
 - **Artifact**: Plan file reviewed
-- **Verdict**: One of the four verdicts defined in `claude/references/verdict-taxonomy.md`
+- **Verdict**: One of the four verdicts defined in `~/.claude/references/verdict-taxonomy.md`
 - **Risk Level**: CRITICAL | HIGH | MEDIUM | LOW
 - **Findings**: X security gaps identified
 
@@ -203,7 +203,7 @@ Why this verdict was chosen based on identified security risks.
 ### Implementation Review Summary
 
 - **Scope**: Components, files, and attack surface reviewed
-- **Verdict**: One of the four verdicts defined in `claude/references/verdict-taxonomy.md`
+- **Verdict**: One of the four verdicts defined in `~/.claude/references/verdict-taxonomy.md`
 - **Overall Risk Level**: CRITICAL | HIGH | MEDIUM | LOW
 - **Findings**: X CRITICAL, Y HIGH, Z MEDIUM vulnerabilities
 
@@ -241,7 +241,7 @@ Why this verdict was chosen based on security posture.
 
 ## Verdict and Severity Reference
 
-See `claude/references/verdict-taxonomy.md` for verdict definitions and the two severity scales.
+See `~/.claude/references/verdict-taxonomy.md` for verdict definitions and the two severity scales.
 
 Riskmancer uses **Scale B (CRITICAL / HIGH / MEDIUM / LOW)** for security review, aligned with external CVE and security-advisory severities. Apply through the lens of security review.
 

@@ -1,6 +1,6 @@
 # Specialist Review Triggering — Keyword Reference
 
-This file is the canonical keyword list used by the Dungeon Master's heuristic-fallback specialist-routing logic. DM consults these keywords only when no user flag is present (e.g., `--review-security`) and Ruinor has not recommended specialists in its review output. Ruinor's specialist-flagging prose criteria in `claude/agents/ruinor.md` Phase 5 are a parallel but distinct mechanism — both should remain semantically aligned, but they are not auto-synced.
+This file is the canonical keyword list used by the Dungeon Master's heuristic-fallback specialist-routing logic. DM consults these keywords only when no user flag is present (e.g., `--review-security`) and Ruinor has not recommended specialists in its review output. Ruinor's specialist-flagging prose criteria in `~/.claude/agents/ruinor.md` Phase 5 are a parallel but distinct mechanism — both should remain semantically aligned, but they are not auto-synced.
 
 ## Keyword Detection (Heuristic Fallback)
 

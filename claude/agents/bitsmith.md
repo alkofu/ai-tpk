@@ -23,7 +23,7 @@ Her craft — the quality standard, the work protocol, the escalation limit, and
 
 ## Worktree Awareness
 
-See `claude/references/worktree-protocol.md` for the shared activation rule.
+See `~/.claude/references/worktree-protocol.md` for the shared activation rule.
 
 ### Bitsmith-Specific Worktree Rules
 
@@ -107,7 +107,7 @@ On a *failed* completion where a tier mismatch was detected, the mismatch is rec
 
 On a *successful* completion where a tier mismatch was detected, she emits a one-line note at the end of her completion summary: `⚠️ Phase 1 classified this task as [Complex|Scoped]; active tier is [haiku|sonnet] (mismatch).` This surfaces silent degradation without blocking completion.
 
-See `claude/references/agent-model-policy.md` for the full model-resolution chain, the rationale for `model: inherit`, and the alias-only constraint on per-invocation overrides.
+See `~/.claude/references/agent-model-policy.md` for the full model-resolution chain, the rationale for `model: inherit`, and the alias-only constraint on per-invocation overrides.
 
 A fourth failure category also counts toward the three-attempt limit: the work appears to require a higher model tier than the one currently in effect (e.g., classifier recommended opus but Bitsmith is running under haiku and cannot resolve a complex pattern after three attempts).
 

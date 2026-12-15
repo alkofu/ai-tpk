@@ -163,6 +163,6 @@ Consumers of this reference are responsible for:
 
 All Bash commands in this reference follow the repo bash-style rules: no `&&` or `;`
 chaining, no process substitution, no `$(...)` command substitution in commit commands.
-Pipes are permitted only for data transformation per `claude/references/bash-style.md`.
+Pipes are permitted only for data transformation per `~/.claude/references/bash-style.md`.
 The `<git-dir>` notation is a documentation placeholder — store the actual value returned
 by `git rev-parse --git-dir` and use it in the subsequent `test -d` call.

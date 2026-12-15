@@ -162,7 +162,7 @@ Store the list of deleted file names for use in Step 7's summary.
 
 ## Step 7 — Report final summary
 
-Format the summary using Template D (Post-Merge Cleanup) from `claude/references/completion-templates.md`.
+Format the summary using Template D (Post-Merge Cleanup) from `~/.claude/references/completion-templates.md`.
 
 Populate the fields as follows:
 - **PR** and **Merge method:** Include these lines only when `MERGED_PR_NUMBER` is present in session context (i.e., `/merged` was chained from `/merge-pr`). Omit both lines when `/merged` is run standalone.

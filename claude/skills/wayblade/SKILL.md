@@ -46,7 +46,7 @@ Wayblade reads the target repo's `.claude/constitution.md` directly (root sessio
 
 Mirror the Dungeon Master's handoff. The Ruinor delegation prompt contains:
 
-- A `## Project Constitution` block at the **top** of the prompt, formatted per the shared block format in `claude/references/constitution-block-format.md` (wrap the verbatim contents of the target repo's `.claude/constitution.md`).
+- A `## Project Constitution` block at the **top** of the prompt, formatted per the shared block format in `~/.claude/references/constitution-block-format.md` (wrap the verbatim contents of the target repo's `.claude/constitution.md`).
 - The **worktree-absolute** file paths of the changed files.
 - Changed-files / commit-range context so Ruinor can locate the work; **Ruinor runs its own `git diff`** and is **NOT** given the Worktree Context Block.
 

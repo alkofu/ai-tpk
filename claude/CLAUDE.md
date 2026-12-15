@@ -26,7 +26,7 @@ The `validate-before-pr` skill MUST be invoked before any PR creation. It runs l
 
 ## Bash Command Style
 
-All Bash tool usage is governed by `claude/references/bash-style.md`. The rules there are mandatory and enforced by the `permission-learn.sh` PermissionRequest hook in `claude/settings.json`. Read that reference before issuing any Bash command.
+All Bash tool usage is governed by `~/.claude/references/bash-style.md`. The rules there are mandatory and enforced by the `permission-learn.sh` PermissionRequest hook in `~/.claude/settings.json`. Read that reference before issuing any Bash command.
 
 ## Think Before Coding
 

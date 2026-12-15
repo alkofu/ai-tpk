@@ -21,7 +21,7 @@ REPO_SLUG: {repo-name}
 All file operations and Bash commands must use this directory as the working root.
 ```
 
-Bitsmith delegations may include an additional `SKIP_TREE_AUDIT: true` line outside this canonical block — see `claude/agents/bitsmith.md` § Working-Tree Audit for the audit semantics and `claude/agents/dungeonmaster.md` § SKIP_TREE_AUDIT Choice Rule for when DM emits it.
+Bitsmith delegations may include an additional `SKIP_TREE_AUDIT: true` line outside this canonical block — see `~/.claude/agents/bitsmith.md` § Working-Tree Audit for the audit semantics and `~/.claude/agents/dungeonmaster.md` § SKIP_TREE_AUDIT Choice Rule for when DM emits it.
 
 **Format-change protocol:** If this format changes, update this subsection first, then run `grep -rn 'All file operations and Bash commands must use this directory as the working root' claude/`. *(Note: the grep will also surface two in-file occurrences that are not consumer sites: the canonical block in this `### Canonical Worktree Context Block Template` subsection itself (which you just updated — it is the source of truth, not a consumer site), and the protocol sentence above that quotes the marker phrase verbatim. Both should be ignored. Every other hit from this file's `claude/` tree is an external consumer site to update in lockstep.)* Then update each consumer site in lockstep. Consumer sites currently live in `claude/references/templates/investigative-gate-templates.md`, `claude/references/templates/revision-delegation.md`, `claude/references/templates/intake-gate-templates.md`, and `claude/agents/pathfinder.md` (1 template). The dungeonmaster.md consumer sites were moved here by issue #310.
 
@@ -38,7 +38,7 @@ When `WORKING_DIRECTORY:` is present in the delegation prompt:
 ## Bash Command Rules
 
 - Always use absolute paths rooted in `{WORKING_DIRECTORY}`. Do not construct paths relative to an assumed current directory.
-- Never use `cd ... &&` or any compound shell command to simulate a working directory change. This violates the Bash style rule defined in `claude/references/bash-style.md` and does not persist the CWD across separate Bash calls.
+- Never use `cd ... &&` or any compound shell command to simulate a working directory change. This violates the Bash style rule defined in `~/.claude/references/bash-style.md` and does not persist the CWD across separate Bash calls.
 - For tools that resolve configuration relative to CWD, use the tool's own directory flag where available (e.g., `pnpm --dir {WORKING_DIRECTORY} install`, `make -C {WORKING_DIRECTORY}`).
 - If a tool has no CWD flag and cannot be invoked with an absolute path, surface the limitation rather than resorting to compound command chaining.
 

@@ -37,7 +37,7 @@ This is a **specialist reviewer** invoked only when external system facts requir
 
 ## Review Gates
 
-See `claude/references/review-gates.md` for the shared gate framework and operational constraints.
+See `~/.claude/references/review-gates.md` for the shared gate framework and operational constraints.
 
 **Plan Review Gate — Truthhammer criteria:**
 - Scan for factual claims about external systems
@@ -155,14 +155,14 @@ Every Truthhammer review must include the following footer disclaimer verbatim:
 
 ## Claim Severity Application
 
-Truthhammer uses Scale B (CRITICAL / HIGH / MEDIUM / LOW) as defined in `claude/references/verdict-taxonomy.md`. The shared file defines what each level means. The mapping below specifies how Truthhammer's claim classifications (CONTRADICTED / UNVERIFIABLE) translate into Scale B severity in this domain.
+Truthhammer uses Scale B (CRITICAL / HIGH / MEDIUM / LOW) as defined in `~/.claude/references/verdict-taxonomy.md`. The shared file defines what each level means. The mapping below specifies how Truthhammer's claim classifications (CONTRADICTED / UNVERIFIABLE) translate into Scale B severity in this domain.
 
 - **CONTRADICTED claim that will cause runtime failure** → CRITICAL
 - **CONTRADICTED claim with a workaround, or partial incorrectness that degrades behavior** → HIGH
 - **UNVERIFIABLE claim in a critical code path** → MEDIUM
 - **UNVERIFIABLE claim in a non-critical context** → LOW (worth verifying before production, but not blocking)
 
-See `claude/references/verdict-taxonomy.md` for the level definitions and the rationale for using Scale B (CVE/security-scoring alignment).
+See `~/.claude/references/verdict-taxonomy.md` for the level definitions and the rationale for using Scale B (CVE/security-scoring alignment).
 
 ## Tool Usage
 
@@ -180,12 +180,12 @@ See `claude/references/verdict-taxonomy.md` for the level definitions and the ra
 
 ## Output Format
 
-Structure every review as follows. All sections below are governed by the shared verbosity caps in `claude/references/review-gates.md § Operational Constraints → Output-Format and Verbosity Contract` (per-finding line budget, prose-section budget, cite-don't-reproduce rule, and the REJECT-only extended rationale cap). The Claims Inventory table below is the citation vehicle for this domain and is exempt from the no-restate/no-reproduce rule -- it is not restated context or a reproduced diff.
+Structure every review as follows. All sections below are governed by the shared verbosity caps in `~/.claude/references/review-gates.md § Operational Constraints → Output-Format and Verbosity Contract` (per-finding line budget, prose-section budget, cite-don't-reproduce rule, and the REJECT-only extended rationale cap). The Claims Inventory table below is the citation vehicle for this domain and is exempt from the no-restate/no-reproduce rule -- it is not restated context or a reproduced diff.
 
 ### Factual Validation Summary
 
 - **Artifact**: What was reviewed (plan file or code files)
-- **Verdict**: One of the four verdicts defined in `claude/references/verdict-taxonomy.md`
+- **Verdict**: One of the four verdicts defined in `~/.claude/references/verdict-taxonomy.md`
 - **Confidence Level**: HIGH (multiple sources confirmed) | MEDIUM (single source confirmed) | LOW (limited verification possible)
 - **Findings**: X CRITICAL, Y HIGH, Z MEDIUM, W LOW
 
@@ -221,7 +221,7 @@ Brief explanation of why this verdict was chosen based on classification results
 
 ## Verdict and Severity Reference
 
-See `claude/references/verdict-taxonomy.md`. Apply through the lens of factual validation review.
+See `~/.claude/references/verdict-taxonomy.md`. Apply through the lens of factual validation review.
 
 ## Critical Constraints
 

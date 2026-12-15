@@ -27,7 +27,7 @@ appear."
 
 ## Step 2 — Resolve conflicts and complete the rebase
 
-Apply the procedure in `claude/references/conflict-resolution-rebase.md`. In this command's
+Apply the procedure in `~/.claude/references/conflict-resolution-rebase.md`. In this command's
 context, "incoming branch" is the branch currently being rebased and "upstream" is whatever
 branch the rebase is replaying onto — these are not necessarily a PR branch and `main`. The
 reference handles detection, resolution, the `git rebase --continue` cycle, all abort cases,

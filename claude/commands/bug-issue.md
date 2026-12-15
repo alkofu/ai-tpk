@@ -26,30 +26,19 @@ Once all guards pass, invoke `gh issue view <argument> --json title,body,labels,
 
 If the `comments` array returned by `gh` is non-empty, append a blank line and a `## Comments` section after the issue body. Render each comment in array order as a sub-section: `### Comment by @<login> — <createdAt> ([link](<url>))` on one line, then a blank line, then the comment `body` verbatim, then a blank line. Use the comment's `author.login`, `createdAt`, and `url` fields for the heading and the `body` field for the content. If the `comments` array is empty, omit the `## Comments` section entirely (do not emit an empty header or a placeholder).
 
-**Issue evaluation:** Before firing the Investigative Gate, evaluate this issue across three dimensions. Use the `state` field already fetched and run at most 5 Read/Grep checks total, chosen strategically.
+**Issue evaluation:** Before firing the Investigative Gate, read `~/.claude/references/issue-validation.md` and apply it to the fetched issue as a bug issue: the three dimensions within its check budget, including the `git log --oneline -n 50` scan for a fix commit, ending in one verdict.
 
-**1. Staleness** — Scan the issue body for file paths, symbol names, and error/pattern excerpts. Verify those elements still exist in the codebase and the described bug still holds. Also scan `git log --oneline -n 50` for an obvious fix commit.
+If the verdict is `valid`, proceed to the Routing step without prompting. If the report's Fact-check or Concerns line is not its fallback text, first append the `## Validation findings` section described below so the minor findings reach Tracebloom.
 
-**2. Fact-check** — Verify factual claims in the issue body: code snippets against actual code, error messages against what the code produces, file paths against the filesystem, behavioral descriptions against code flow. Flag any meaningful discrepancy.
-
-**3. Concerns** — Assess whether the issue's root cause analysis or proposed solution is sound. Surface only meaningful disagreements: incorrect root cause, proposed fix addressing the wrong problem, or obvious missing constraints.
-
-Proceed silently to the Routing step if and only if **all three** of the following hold:
-- `state == "OPEN"` and codebase evidence clearly confirms the described bug still holds and no obvious fix commit is visible in `git log --oneline -n 50`
-- No factual errors found
-- No meaningful concerns about root cause or approach
-
-In every other case, surface the findings and wait for an explicit response:
+For any other verdict (`stale`, `incorrect`, or `needs-decision`), surface the findings and wait for an explicit response:
 
 > **Issue #\<number\> requires your attention.**
 >
-> **Staleness:** \<one-sentence finding\> *(omit this line if no staleness signals)*
-> **Fact-check:** \<one sentence per discrepancy\> *(omit this line if facts check out)*
-> **Concerns:** \<one sentence per concern\> *(omit this line if no meaningful concerns)*
+> \<the report, unchanged, in the format of `issue-validation.md`\>
 >
-> Reply "proceed" to continue anyway, or "abort" to stop.
+> Reply "proceed" to continue anyway, or "abort" to stop. For `needs-decision`, you can answer the numbered questions in your reply.
 
-On any clearly affirmative reply, continue to the Routing step (Tracebloom investigates). On any clearly negative reply, end the session immediately — do not invoke the Worktree Creation Subroutine or fire the Investigative Gate. On an ambiguous reply, ask once for clarification; treat a second ambiguous reply as abort.
+A reply that answers the decision questions counts as an affirmative reply. On any clearly affirmative reply, append a `## Validation findings` section (the report without its Verdict, Issue, Labels, and Checked-against lines, plus a `**Decisions:**` line recording any answers the user gave) to the task description, then continue to the Routing step (Tracebloom investigates). On any clearly negative reply, end the session immediately — do not invoke the Worktree Creation Subroutine or fire the Investigative Gate. On an ambiguous reply, ask once for clarification; treat a second ambiguous reply as abort.
 
 **Routing:** The `INTENT: investigative` line above is an explicit routing signal. Per the Intent Override Block in Phase 1, skip heuristic classification and fire the Investigative Gate (Tracebloom) directly, using the constructed task description as the input. Strip this routing note and the `INTENT:` line — downstream agents see only the constructed task description.
 

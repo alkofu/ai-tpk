@@ -34,30 +34,19 @@ Once all guards pass, invoke `gh issue view <argument> --json title,body,labels,
 
 If the `comments` array returned by `gh` is non-empty, append a blank line and a `## Comments` section after the issue body. Render each comment in array order as a sub-section: `### Comment by @<login> — <createdAt> ([link](<url>))` on one line, then a blank line, then the comment `body` verbatim, then a blank line. Use the comment's `author.login`, `createdAt`, and `url` fields for the heading and the `body` field for the content. If the `comments` array is empty, omit the `## Comments` section entirely (do not emit an empty header or a placeholder).
 
-**Issue evaluation:** Before proceeding to the `review:*` label mapping and routing, evaluate this issue across three dimensions. Use the `state` field already fetched and run at most 5 Read/Grep checks total, chosen strategically.
+**Issue evaluation:** Before proceeding to the `review:*` label mapping and routing, read `~/.claude/references/issue-validation.md` and apply it to the fetched issue: the three dimensions within its check budget, ending in one verdict. The `validate-issue` skill applies the same reference in sessions that have a Skill tool.
 
-**1. Staleness** — Scan the issue body for file paths, symbol names, and error/pattern excerpts. Verify those elements still exist in the codebase and the described situation still holds.
+If the verdict is `valid`, proceed to the `review:*` label mapping without prompting. If the report's Fact-check or Concerns line is not its fallback text, first append the `## Validation findings` section described below so the minor findings reach downstream agents.
 
-**2. Fact-check** — Verify factual claims in the issue body: code snippets against actual code, error messages against what the code produces, file paths against the filesystem, behavioral descriptions against code flow. Flag any meaningful discrepancy.
-
-**3. Concerns** — Assess whether the issue's approach, framing, or proposed solution is sound. Surface only meaningful disagreements: conflicting architecture, proposed solution addressing the wrong problem, or obvious missing constraints.
-
-Proceed silently to the `review:*` label mapping if and only if **all three** of the following hold:
-- `state == "OPEN"` and codebase evidence clearly confirms the described situation still holds
-- No factual errors found
-- No meaningful concerns about approach or framing
-
-In every other case, surface the findings and wait for an explicit response:
+For any other verdict (`stale`, `incorrect`, or `needs-decision`), surface the findings and wait for an explicit response:
 
 > **Issue #\<number\> requires your attention.**
 >
-> **Staleness:** \<one-sentence finding\> *(omit this line if no staleness signals)*
-> **Fact-check:** \<one sentence per discrepancy\> *(omit this line if facts check out)*
-> **Concerns:** \<one sentence per concern\> *(omit this line if no meaningful concerns)*
+> \<the report, unchanged, in the format of `issue-validation.md`\>
 >
-> Reply "proceed" to continue anyway, or "abort" to stop.
+> Reply "proceed" to continue anyway, or "abort" to stop. For `needs-decision`, you can answer the numbered questions in your reply.
 
-On any clearly affirmative reply, continue to the `review:*` label mapping. On any clearly negative reply, end the session immediately — do not invoke the Worktree Creation Subroutine or proceed to the pipeline. On an ambiguous reply, ask once for clarification; treat a second ambiguous reply as abort.
+A reply that answers the decision questions counts as an affirmative reply. On any clearly affirmative reply, append a `## Validation findings` section (the report without its Verdict, Issue, Labels, and Checked-against lines, plus a `**Decisions:**` line recording any answers the user gave) to the task description, before the `Review flags:` line, then continue to the `review:*` label mapping. On any clearly negative reply, end the session immediately — do not invoke the Worktree Creation Subroutine or proceed to the pipeline. On an ambiguous reply, ask once for clarification; treat a second ambiguous reply as abort.
 
 **Mapping `review:*` labels to DM review-flag tokens (embedded in task description body):** After the task description is constructed, inspect the `labels` array returned by `gh issue view`. For each `review:*` label present, **embed the matching DM review-flag token as a literal text token in the task description body** so DM's standard message-body flag scan picks it up. DM scans the entire message body for review-flag tokens (the same text-scan model used for `--docs` and `--explore-options` — see `dungeonmaster.md` line 383). No special wrapper block is required.
 

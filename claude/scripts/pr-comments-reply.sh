@@ -75,7 +75,7 @@ rm -f "$tmp_stdout" "$tmp_stderr"
 
 if [[ "$gh_exit" -ne 0 ]]; then
   # Detect the 404 review-flow case (FV-2).
-  if printf '%s' "$api_stderr" | grep -q 'HTTP 404'; then
+  if grep -q 'HTTP 404' <<<"$api_stderr"; then
     jq -n '{
       ok: false,
       error: "Review-flow comment (404): cannot reply via REST replies endpoint. This comment was submitted as part of a formal review and the /replies endpoint does not support it. Use a standalone comment on the PR instead.",

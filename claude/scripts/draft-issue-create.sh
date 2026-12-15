@@ -110,7 +110,7 @@ if [[ ${#requested_labels[@]} -gt 0 ]]; then
   for label in "${requested_labels[@]}"; do
     if _is_review_label "$label"; then
       # review:* label — create if missing; guard each individually under set -euo pipefail
-      if printf '%s\n' "$existing_labels" | grep -Fxq "$label"; then
+      if grep -Fxq "$label" <<<"$existing_labels"; then
         final_labels+=("$label")
       else
         create_err=""
@@ -162,7 +162,7 @@ create_err="$(cat "$tmp_err")"
 
 # If failure mentions 'enhancement', retry without it.
 # Rebuild label_args without 'enhancement' from final_labels (avoids array-element coupling).
-if printf '%s' "$create_err" | grep -qi "enhancement"; then
+if grep -qi "enhancement" <<<"$create_err"; then
   label_args_no_enh=()
   if [[ ${#final_labels[@]} -gt 0 ]]; then
     for l in "${final_labels[@]}"; do

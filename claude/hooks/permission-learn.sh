@@ -337,6 +337,8 @@ has_npx_arbitrary_package() {
 neutralize_expansions() {
   local cmd="$1"
   # Replace ${VAR} first (more specific), then $VAR
+  # The sed pattern is a literal regex; the single quotes are intentional.
+  # shellcheck disable=SC2016
   cmd=$(printf '%s' "$cmd" | sed 's/\${[A-Za-z_][A-Za-z0-9_]*}/XVARX/g')
   cmd=$(printf '%s' "$cmd" | sed 's/\$[A-Za-z_][A-Za-z0-9_]*/XVARX/g')
   cmd=$(printf '%s' "$cmd" | sed 's|~/|/home/placeholder/|g')

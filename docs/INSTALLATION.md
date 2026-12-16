@@ -80,6 +80,12 @@ pnpm run test:install
 
 The command rebuilds `dist/` first because the test installs from the built bundles. CI runs it on every pull request.
 
+An end-to-end test for the Playwright MCP wrapper (`src/mcp/wrappers/mcp-playwright.sh`) starts the real server against a temporary `HOME`, `TMPDIR`, and project, and drives a headless Chrome over MCP as a client that advertises MCP roots, as Claude Code does. It checks the session layout, the origin filter (against a second, unlisted local server that records every request it gets), file confinement, the page init script, refused downloads, the environment cleanup, the npm prefix, the exact server arguments, and cleanup on exit. It needs Google Chrome, and network access the first time `npx` fetches the package, so CI does not run it. Run it after changing the wrapper:
+
+```bash
+pnpm run test:mcp-playwright
+```
+
 ### Code Quality: Linting and Formatting
 
 The project uses **oxlint** (TypeScript linter) and **oxfmt** (code formatter) to maintain consistent code quality. An `.editorconfig` file at the repo root configures indent style, line endings, charset, trailing whitespace, and final newlines for editors that support it.
@@ -169,7 +175,7 @@ When making changes to this repository:
 1. **Setup** — Follow the Development Setup section above to install dependencies and build the bundle
 2. **Make changes** — Edit TypeScript files in `src/installer/` or `src/launcher/`, or configuration files in `claude/`
 3. **Build and reinstall** — Run `pnpm run build` to rebuild the installer bundle, then `./install.sh` to deploy to `~/.claude/`, then `./clean-backups.sh` to remove stale backups. The `/build-and-install` repo-scope slash command automates all three steps in sequence.
-4. **Test** — Run `pnpm test` to execute the test suite, and `pnpm run test:hooks` if you changed anything in `claude/hooks/`, or `pnpm run test:install` if you changed what gets installed
+4. **Test** — Run `pnpm test` to execute the test suite, and `pnpm run test:hooks` if you changed anything in `claude/hooks/`, or `pnpm run test:install` if you changed what gets installed, or `pnpm run test:mcp-playwright` if you changed the Playwright MCP wrapper
 5. **Lint and format** — Run `pnpm run format` to auto-fix TypeScript formatting, then `pnpm run lint` to verify code quality, `pnpm run lint:md` to verify Markdown style, `pnpm run lint:yaml` to verify YAML style, and `pnpm run spellcheck` to verify spelling
 6. **Commit and push** — The pre-push hook (Lefthook) automatically verifies that all pushed commits authored by the current user (per `git config user.email`) are cryptographically signed and runs linting and format checks; both must pass before pushing
 

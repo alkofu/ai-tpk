@@ -1,6 +1,6 @@
 # Hooks and Settings
 
-This document covers Claude Code settings (including marketplaces) and the hooks installed by this repository: PermissionRequest, SessionStart, UserPromptSubmit, SubagentStop, and Stop.
+This document covers Claude Code settings (including marketplaces) and the hooks installed by this repository: PermissionRequest, PreToolUse (Playwright MCP guards), SessionStart, UserPromptSubmit, SubagentStop, and Stop.
 
 ## Settings (`claude/settings.json`)
 
@@ -107,6 +107,15 @@ Auto-approved entries include the `[auto-approved]` marker; calls falling throug
 - Logged + normal dialog: `sudo rm -rf $DIR` (safety guard: dangerous keyword `sudo`)
 - Logged + normal dialog: `Write to /tmp/output.txt` (path not in allowed set — falls through to normal dialog)
 - Allowed: `echo -n hello`, `git log -n 5` (context-aware: `-n` only blocked in `git commit` context)
+
+#### PreToolUse Hooks - Playwright MCP Guards
+
+Two hooks guard the Playwright MCP server's browser tools. Both read only the raw hook payload, so neither needs `jq`:
+
+- `playwright-unsafe-code-guard.sh` (matcher `mcp__playwright__browser_run_code_unsafe`) denies every call, as a second layer behind the `permissions.deny` rule for the same tool.
+- `playwright-navigate-guard.sh` (matcher `mcp__playwright__browser_navigate|mcp__playwright__browser_tabs`) denies a call whose `url` does not start with `http://` or `https://`, and lets calls without a `url` through to the normal permission check.
+
+Tests: `claude/hooks/test-playwright-unsafe-code-guard.sh` (which also checks that `settings.json` wires both hooks and the related deny rules) and `claude/hooks/test-playwright-navigate-guard.sh`. See [MCP.md](MCP.md) for the browser's other protections.
 
 #### SessionStart Hook - Terminal Tab Title Restore and OSC 6800 Emit
 

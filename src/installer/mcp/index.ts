@@ -30,6 +30,7 @@ import {
   assertWrappersDirNotWorldWritable,
   defaultSpawn,
   defaultWarn,
+  warnShadowedUserServers,
   type SpawnFn,
   type WarnFn,
 } from './shared.js';
@@ -179,6 +180,12 @@ export function installMcpServers(repoRoot: string): void {
 
   // Runs after wrapper-copy completes (installDir in main.ts ran before us).
   assertWrappersDirNotWorldWritable(); // V-5: warn if wrappers dir is group/world-writable
+
+  // A local-scope server with the same name replaces the installed one (and
+  // its wrapper's hardening) in that project.
+  warnShadowedUserServers(
+    servers.filter((s) => s.scope === 'user').map((s) => s.name),
+  );
 
   // GitHub MCP servers are not registered; remove any left by earlier installs.
   removeLegacyGithubRegistration(); // unconditional upgrade migration

@@ -172,6 +172,58 @@ export function readUserMcpServers(
 }
 
 /**
+ * Warns about local-scope MCP servers in ~/.claude.json that share a name with
+ * one of `names`. Claude Code matches servers across scopes by name and uses
+ * the local entry over the user-scope one, so in those projects the installed
+ * server, and any hardening its wrapper applies, is replaced. Project-scope
+ * servers in a repository's `.mcp.json` take precedence too, but are not
+ * visible from here.
+ *
+ * Reads `projects.<path>.mcpServers`, where Claude Code stores local-scope
+ * servers. A missing or malformed file is skipped silently: the install does
+ * not depend on this check.
+ *
+ * @returns The `<project path>: <server name>` pairs that were reported.
+ */
+export function warnShadowedUserServers(
+  names: string[],
+  homedir: string = os.homedir(),
+  warnFn: WarnFn = defaultWarn,
+): string[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(
+      fs.readFileSync(path.join(homedir, '.claude.json'), 'utf8'),
+    );
+  } catch {
+    return [];
+  }
+  if (typeof parsed !== 'object' || parsed === null) return [];
+  const projects = (parsed as Record<string, unknown>)['projects'];
+  if (typeof projects !== 'object' || projects === null) return [];
+
+  const wanted = new Set(names);
+  const found: string[] = [];
+  for (const [projectPath, project] of Object.entries(projects)) {
+    if (typeof project !== 'object' || project === null) continue;
+    const servers = (project as Record<string, unknown>)['mcpServers'];
+    if (typeof servers !== 'object' || servers === null) continue;
+    for (const name of Object.keys(servers)) {
+      if (wanted.has(name)) found.push(`${projectPath}: ${name}`);
+    }
+  }
+
+  if (found.length > 0) {
+    warnFn(
+      `Warning: these local-scope MCP servers replace the installed user-scope server of the same name in their project:\n` +
+        found.map((f) => `  ${f}`).join('\n') +
+        `\nRemove one with: claude mcp remove -s local <name> (run from that project).`,
+    );
+  }
+  return found;
+}
+
+/**
  * Removes every user-scope MCP server from ~/.claude.json for which `matches`
  * returns true, using `claude mcp remove`, and returns the names of the servers
  * that were removed. A failed removal is skipped, not retried, and does not

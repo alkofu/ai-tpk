@@ -69,6 +69,17 @@
     "mcp__gcp-observability__get_trace",
     "mcp__gcp-observability__list_group_stats"
   ],
+  "permissions": {
+    "deny": [
+      "mcp__playwright__browser_run_code_unsafe",
+      "Edit(~/.config/tpk/browser-allowed-origins)",
+      "Edit(~/.claude/wrappers/mcp-playwright.sh)",
+      "Edit(~/.claude/hooks/playwright-unsafe-code-guard.sh)",
+      "Edit(~/.claude/hooks/playwright-navigate-guard.sh)",
+      "Edit(~/.npm/_npx/**)",
+      "Edit(~/.claude.json)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -77,6 +88,26 @@
           {
             "type": "command",
             "command": "bash ~/.claude/hooks/kubernetes-context-guard.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__playwright__browser_run_code_unsafe",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/playwright-unsafe-code-guard.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__playwright__browser_navigate|mcp__playwright__browser_tabs",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/playwright-navigate-guard.sh",
             "timeout": 10
           }
         ]

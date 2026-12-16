@@ -20,6 +20,13 @@
       "transport": "stdio",
       "prereq": "$HOME/.config/gcloud/application_default_credentials.json",
       "wrapper": "wrappers/mcp-gcp-observability.sh"
+    },
+    {
+      "name": "playwright",
+      "scope": "user",
+      "transport": "stdio",
+      "prereq": "/Applications/Google Chrome.app",
+      "wrapper": "wrappers/mcp-playwright.sh"
     }
   ]
 }

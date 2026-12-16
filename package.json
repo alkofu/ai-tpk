@@ -25,6 +25,7 @@
     "launch": "tsx src/launcher/main.ts",
     "test": "node --import tsx/esm --test 'src/installer/**/*.test.ts' 'src/launcher/**/*.test.ts'",
     "test:install": "tsx build.ts && node --import tsx/esm --test src/installer/install.smoke.ts",
+    "test:mcp-playwright": "node scripts/test-mcp-playwright.js",
     "test:hooks": "rc=0; for f in claude/hooks/test-*.sh; do bash \"$f\" || rc=1; done; exit $rc",
     "lint": "oxlint src/installer/ src/launcher/ scripts/",
     "lint:paths": "node scripts/check-installed-paths.js",

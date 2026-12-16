@@ -366,6 +366,27 @@ describe('installMergedJson', () => {
     assert.strictEqual(backups.length, 1);
   });
 
+  it('unions permissions.deny, keeping local deny rules and other permissions keys', () => {
+    const src = path.join(tmpDir, 'template-deny.json');
+    const dest = path.join(tmpDir, 'dest-deny.json');
+    fs.writeFileSync(
+      src,
+      JSON.stringify({ permissions: { deny: ['mcp__template__tool'] } }),
+    );
+    fs.writeFileSync(
+      dest,
+      JSON.stringify({
+        permissions: { defaultMode: 'auto', deny: ['Bash(rm -rf *)'] },
+      }),
+    );
+    installMergedJson(src, dest);
+    const merged = JSON.parse(fs.readFileSync(dest, 'utf8'));
+    assert.deepStrictEqual(merged.permissions, {
+      defaultMode: 'auto',
+      deny: ['mcp__template__tool', 'Bash(rm -rf *)'],
+    });
+  });
+
   it('falls back to overwrite-with-backup when dest parses to a non-object', () => {
     const src = path.join(tmpDir, 'template-non-object.json');
     const dest = path.join(tmpDir, 'dest-non-object.json');

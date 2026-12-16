@@ -8,15 +8,17 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 // Keys whose array values are combined via set-union (rather than replaced
-// wholesale) by deepMergeJson. Only `allowedTools` is included: it is a
-// flat, set-like list of tool-permission patterns where local additions
-// should survive reinstalls. `hooks.*` arrays are deliberately excluded —
+// wholesale) by deepMergeJson. `allowedTools` and `permissions.deny` are
+// flat, set-like lists of tool-permission patterns where local additions
+// should survive reinstalls; replacing `deny` would silently drop a user's
+// own deny rules. `hooks.*` arrays are deliberately excluded —
 // a value-based union would duplicate a repo hook whenever the template
 // changes it (the stale live copy no longer matches). Hooks are instead
 // merged by ownership in `mergeHooks`, applied by `installMergedJson`. The whitelist
 // matches by key name at any nesting depth, which is safe today because
-// `allowedTools` only ever appears at the top level of settings.json.
-const ARRAY_UNION_KEYS = new Set(['allowedTools']);
+// `allowedTools` only appears at the top level of settings.json and `deny`
+// only under `permissions`.
+const ARRAY_UNION_KEYS = new Set(['allowedTools', 'deny']);
 
 /**
  * Returns the set-union of `overlay` and `base`, deduplicated by value

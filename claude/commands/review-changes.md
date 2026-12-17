@@ -8,9 +8,8 @@ All Bash commands must follow `~/.claude/references/bash-style.md`.
 **Conventions:**
 - This command does NOT post anything to GitHub. Findings stay local.
 - **Cross-repo scope:** only the current repository is supported.
-- **DM direct:** all `gh` and `git` calls and the two helper scripts are run by DM directly. No Bitsmith involvement.
+- **Run directly:** this session runs all `gh` and `git` calls and the two helper scripts itself. Do not delegate them to Bitsmith.
 - **Review scratch space:** a PR review runs in an ephemeral temp worktree. Cleanup force-removes it at the end, regardless of dirty state. Do not edit files there expecting changes to persist.
-- **Constitution handling:** DM's Project Constitution Injection prepends the constitution from the invoking repo into every Ruinor delegation. Do NOT inject it manually and do NOT read it from a temp worktree.
 
 ## Step 1 — Parse `$ARGUMENTS` (single pass)
 
@@ -25,7 +24,13 @@ Split `$ARGUMENTS` into whitespace-separated tokens. This is the only place `$AR
 
 Any other `--` token is an error: surface "unknown flag" with this list, then abort.
 
-**Target:** the first non-flag token, if any, is a PR number, a PR URL, or a branch name. A positive integer is a PR number. A token starting with `http` is a URL and must contain a `/pull/<number>` segment; extract the integer from it. Any other token is a branch name. More than one non-flag token is an error ("too many positional arguments"), and a malformed URL aborts with a clear message. If no target token is present, go to Step 2 to resolve one from the current branch.
+**Target:** the first non-flag token, if any, names what to review.
+- A positive integer is a PR number.
+- A token starting with `http` is a PR URL. Extract the integer from its `/pull/<number>` segment.
+- If a URL has no `/pull/<number>` segment, abort with a message saying the URL is not a PR URL.
+- Any other token is a branch name.
+- If there is more than one non-flag token, abort with "too many positional arguments".
+- If there is no target token, Step 2 resolves one from the current branch.
 
 Capture `<flag-specialists>` (the forced specialist set, with `--all` expanded).
 
@@ -64,7 +69,7 @@ gh pr view --json number
 6. If the list is empty, print "No committed changes against `origin/<default-branch>` — nothing to review." and stop.
 7. Capture `<changed-files-relative>` (the list) and `<changed-files-absolute>` (each path prefixed with the repository root from `git rev-parse --show-toplevel`). Branch mode uses the current checkout directly, so it creates no temp worktree and has no cleanup step.
 
-## Step 3 — PR mode only: validate the PR and capture metadata [DM direct, read-only]
+## Step 3 — PR mode only: validate the PR and capture metadata [read-only]
 
 ```
 gh pr view <pr-number> --json number,title,state,headRefName,baseRefName,url,body
@@ -74,7 +79,7 @@ On non-zero exit, surface stderr verbatim and abort. Capture `<pr-title>`, `<pr-
 
 If `<pr-state>` is `MERGED` or `CLOSED`, warn: "PR #`<pr-number>` is `<pr-state>`. The review reflects the PR's HEAD as last pushed, which may not match the base branch anymore." Ask "Proceed anyway? (yes/no)" and abort on anything other than `yes`.
 
-## Step 4 — PR mode only: set up the temp worktree [DM direct]
+## Step 4 — PR mode only: set up the temp worktree
 
 ```
 ~/.claude/scripts/pr-review-setup.sh <pr-number>
@@ -82,20 +87,24 @@ If `<pr-state>` is `MERGED` or `CLOSED`, warn: "PR #`<pr-number>` is `<pr-state>
 
 The script creates a session-namespaced temp worktree and fetches the PR head into it. Do NOT overwrite `WORKTREE_PATH` or `WORKTREE_BRANCH` in conversation memory; those belong to the enclosing session worktree.
 
-Exit codes: 0 = success, 1 = git or safety error, 2 = arg error. On non-zero exit, surface stderr verbatim and abort. The script self-cleans on failure, so do not run Step 7 in that case.
+Exit codes: 0 = success, 1 = git or safety error, 2 = arg error. On non-zero exit, surface stderr verbatim and abort. If the script fails, do not run Step 7; the script cleans up after itself.
 
 From its JSON output, capture `<temp-branch>`, `<temp-worktree-path>`, `<repo-root>`, `<changed-files-relative>`, and `<changed-files-absolute>`.
 
 If `<changed-files-relative>` is empty:
 1. Print "PR #`<pr-number>` has no file changes — nothing to review."
-2. Run Step 7 (cleanup), then print the summary with "Files reviewed: (none)", "Ruinor and specialists: not invoked", "Aggregate verdict: ACCEPT".
+2. Run Step 7 (cleanup), then print the summary with "Files reviewed: (none)", "Ruinor and specialists: not invoked", "Aggregate verdict: ACCEPT", and stop. Skip Steps 5 and 6.
 
 ## Step 5 — Invoke Ruinor (mandatory baseline)
 
 Delegate to Ruinor with:
 - **(a) File paths:** `<changed-files-absolute>`. In branch mode these point into the current checkout; in PR mode into the temp worktree. Ruinor receives no `WORKING_DIRECTORY` block.
 - **(b) Context:** in PR mode, `PR #<pr-number> — <pr-title> — <pr-url>`; in branch mode, `Branch <current-branch> against origin/<default-branch> (committed changes)`. In both, state that this is a diff review, not a plan review.
-- **(c) Constitution:** accept DM's existing Project Constitution Injection. Do NOT inject or read it manually.
+- **(c) Constitution:** if `.claude/constitution.md` exists at the root of the current checkout (`git rev-parse --show-toplevel`), the request must contain it exactly once, in the format defined in `~/.claude/references/constitution-block-format.md`.
+  - If this session already adds that block to every Ruinor delegation (the Dungeon Master does), add nothing.
+  - Otherwise, read the file and add the block yourself.
+  - If the file does not exist, add no block.
+  - Never read the constitution from the temp worktree: it holds the PR's version, not the invoking repo's.
 
 Capture Ruinor's verdict, full findings body, and its "Specialist Review Recommended" field.
 
@@ -106,11 +115,11 @@ Capture Ruinor's verdict, full findings body, and its "Specialist Review Recomme
 2. The specialists named in Ruinor's "Specialist Review Recommended" field.
 3. Keyword fallback, applied only if sets 1 and 2 are both empty. Use the PR title and body (PR mode) and the changed file paths. Match them against the keyword list in `~/.claude/references/specialist-triggering.md` and select each specialist whose keywords appear.
 
-Ruinor is always invoked; these flags never skip it.
+Ruinor is always invoked; the Step 1 flags never skip it.
 
-Invoke each selected specialist in parallel, passing the same file paths and context as Ruinor. Capture each verdict and full findings body. If the union is empty, skip this step.
+If the union is empty, skip this step. Otherwise, invoke each selected specialist in parallel, passing the same file paths and context as Ruinor. Capture each verdict and full findings body.
 
-## Step 7 — Cleanup [DM direct] (PR mode only)
+## Step 7 — Cleanup (PR mode only)
 
 ```
 ~/.claude/scripts/pr-review-cleanup.sh <temp-worktree-path> <repo-root> <temp-branch>

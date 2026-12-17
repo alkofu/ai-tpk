@@ -3,9 +3,16 @@ description: Address unresolved inline PR review comments -- fetch, reason, prop
 ---
 
 You are addressing unresolved inline review comments on a GitHub pull request. For each
-unresolved thread you will display the reviewer's context, read the current file state,
-reason about the comment, categorize it, draft a reply, and present it for approval before
-posting. Follow every step below in order. All Bash commands must follow
+unresolved thread, follow these actions in order:
+
+1. Display the reviewer's context.
+2. Read the current file state.
+3. Reason about the comment.
+4. Categorize it.
+5. Draft a reply.
+6. Present it for approval before posting.
+
+Follow every step below in order. All Bash commands must follow
 `~/.claude/references/bash-style.md`.
 
 ## Step 1 -- Parse arguments and generate session timestamp
@@ -112,11 +119,8 @@ Define the summary directory as `~/.ai-tpk/pr-review-comments/`.
 
 Run: `mkdir -p ~/.ai-tpk/pr-review-comments/`
 
-Check whether any file matching `*-pr-<pr-number>.md` exists in that directory. Use `ls`
-to list candidates (the pattern uses a dash before the number to prevent prefix collisions --
-`*-pr-1.md` will not match `*-pr-10.md`).
-
-Run: `ls ~/.ai-tpk/pr-review-comments/*-pr-<pr-number>.md`
+Run `ls ~/.ai-tpk/pr-review-comments/*-pr-<pr-number>.md` to find matching files. The dash
+before the number prevents prefix collisions: `*-pr-1.md` does not match `*-pr-10.md`.
 
 If one or more matching files exist:
 
@@ -181,9 +185,9 @@ Consider:
 - Is the file still present, or has it been deleted or renamed?
 - Is the suggestion an improvement, a style preference, a correctness issue, or a
   misunderstanding?
-- What is the appropriate response category?
+- What is the appropriate reply category?
 
-**4d. Categorize the response** as one of:
+**4d. Categorize the reply** as one of:
 
 - **FIX** -- The reviewer is right and something should be changed. The reply acknowledges
   the issue and states what will be (or has been) fixed. Each FIX names its fix targets
@@ -199,17 +203,17 @@ Consider:
 
 **4e. Draft the reply text.**
 
-The reply should be:
+The reply must be:
 
 - Professional and respectful
 - Specific (reference exact code or lines when relevant)
 - Concise (2-5 sentences typically)
-- Actionable where appropriate
+- Actionable: name the exact change, or state why none is needed
 
-**4f. Present the proposal.**
+**4f. Present the reply.**
 
 ```
-Proposed response (category: <CATEGORY>):
+Proposed reply (category: <CATEGORY>):
 
 Fix targets: <list below, or "none" for non-FIX categories>
 - Code: <file:lines> -- <change>
@@ -251,9 +255,9 @@ quoting issues.
 
 **5a.** Write the reply text to a temporary file:
 
-Use the Write tool to create `~/.ai-tpk/pr-review-comments/<session-ts>-pending-reply.md`
-containing the reply body. Use the absolute home path for the Write tool, since it does not expand
-`~`. The file is namespaced by `<session-ts>` from Step 1, so concurrent sessions never share it.
+Use the Write tool to create `<home>/.ai-tpk/pr-review-comments/<session-ts>-pending-reply.md`,
+where `<home>` is the absolute home path (the Write tool does not expand `~`), containing the
+reply body. The file is namespaced by `<session-ts>` from Step 1, so concurrent sessions never share it.
 
 **5b.** Invoke the reply script as a single Bash call:
 
@@ -286,15 +290,6 @@ this thread from the Step 2 JSON.
 **5d.** Remove the temporary file regardless of success or failure:
 
 Run: `rm ~/.ai-tpk/pr-review-comments/<session-ts>-pending-reply.md`
-
-### Known limitation
-
-GitHub's `POST /repos/{owner}/{repo}/pulls/{pull_number}/comments/{comment_id}/replies`
-endpoint returns **404** for comments that were submitted as part of a formal review flow
-("Start a Review" in the GitHub UI). It works only for standalone diff comments. The script
-detects this case and emits `error_kind: "review_flow_comment"`, which the prose above treats
-as a non-retryable failure. When this occurs, record the thread as failed with the documented
-summary text and move on -- retrying will produce the same result.
 
 ## Step 6 -- Write or update the session summary
 

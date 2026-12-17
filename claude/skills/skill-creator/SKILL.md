@@ -21,7 +21,11 @@ Match the user's vocabulary. "Skill" and "trigger" are fine. For "JSON", "assert
 
 Work out where the user is in this process and start there. They may have only an idea, or a draft that only needs testing.
 
-1. **Capture intent.** If the conversation already contains the workflow ("turn this into a skill"), extract it first: the tools used, the steps in order, the corrections the user made, and the input and output formats. Confirm the gaps with the user before writing.
+1. **Capture intent.** If the conversation already contains the workflow ("turn this into a skill"), extract it first. Collect these four things, then confirm the gaps with the user before writing:
+   - the tools used
+   - the steps, in order
+   - the corrections the user made
+   - the input and output formats
 2. **Interview.** Ask about edge cases, input and output formats, example files, success criteria, and dependencies. Do not write the skill until these are settled.
 3. **Write the SKILL.md.** See the writing guide below.
 4. **Test.** Run the skill on realistic prompts. See "Testing".
@@ -33,7 +37,7 @@ Work out where the user is in this process and start there. They may have only a
 Frontmatter:
 
 - `name`: the directory name, unchanged.
-- `description`: the only field that decides whether Claude consults the skill. Say what the skill does and list the contexts and phrases that should trigger it. Claude tends to under-trigger skills, so write the description slightly pushy: name the situations where the skill is useful even when the user does not name it.
+- `description`: the only field that decides whether Claude triggers the skill. Say what the skill does and list the contexts and phrases that should trigger it. Claude tends to under-trigger skills, so write the description slightly pushy: name the situations where the skill is useful even when the user does not name it.
 
 Body:
 
@@ -54,8 +58,6 @@ skill-name/
 ├── scripts/        (optional: deterministic steps)
 └── assets/         (optional: templates and files used in output)
 ```
-
-Loading works in three levels: the name and description are always in context, `SKILL.md` loads when the skill triggers, and bundled files load only when `SKILL.md` points to them.
 
 ## Testing
 
@@ -82,12 +84,12 @@ Rerun all the test prompts after each change, and check the same things as befor
 
 ## Tuning the trigger
 
-Claude consults a skill only for tasks it cannot easily do on its own. A simple request such as "read this PDF" may not trigger a skill even when the description matches. The trigger queries therefore need to be substantial.
+Claude triggers a skill only for tasks it cannot easily do on its own. A simple request such as "read this PDF" may not trigger a skill even when the description matches. The trigger queries therefore need to be substantial.
 
 1. Write 8–10 queries that should trigger the skill and 8–10 that should not. Make them realistic: file paths, column names, company or project context, casual phrasing, the occasional typo.
 2. Make the should-not-trigger queries near-misses: they share keywords or topics with the skill but need a different tool. "Write a fibonacci function" is too easy to be useful as a negative case.
 3. Show the list to the user and let them change it before you use it.
-4. For each query, decide from the description alone whether you would pick this skill. Where the skill would be missed, add the missing phrase or context to the description. Where it would fire on a near-miss, state the boundary in the description.
+4. For each query, decide from the description alone whether you would trigger this skill. Where the skill would be missed, add the missing phrase or context to the description. Where it would fire on a near-miss, state the boundary in the description.
 5. Recheck the whole list after each edit. Keep the description to about 100 words, because it is always in context.
 
 ## Writing style
@@ -96,4 +98,4 @@ Write the skill in the second person to the model, in plain sentences. Start wit
 
 ## Reference files
 
-Long material (schemas, catalogs, per-variant detail) belongs in `references/` inside the skill, linked from `SKILL.md` with a clear trigger for when to read it. Keep each reference file focused on one topic. Add a table of contents to any reference file over 300 lines.
+Add a table of contents to any reference file over 300 lines.

@@ -13,20 +13,18 @@ This repository has two scopes for Claude Code artifacts. Before creating or mod
 
 Before performing any of these actions, stop and ask: **"Repo scope (`.claude/`) or user scope (`claude/`)?"**
 
-- Creating or modifying an **agent** (user scope: `claude/agents/` vs repo scope: `.claude/agents/` — repo-scope agents directory does not exist yet)
-- Creating or modifying a **skill** (user scope: `claude/skills/` vs repo scope: `.claude/skills/`)
-- Creating or modifying a **command** (user scope: `claude/commands/` vs repo scope: `.claude/commands/` — repo-scope commands directory does not exist yet)
-- Creating or modifying a **hook** (user scope: `claude/hooks/` vs repo scope: `.claude/hooks/` — repo-scope hooks directory does not exist yet)
-- Creating or modifying a **reference** (user scope: `claude/references/` vs repo scope: `.claude/references/` — repo-scope references directory does not exist yet)
-- Modifying **CLAUDE.md** (`claude/CLAUDE.md` is the user-scope source; `.claude/CLAUDE.md` is project-scope)
-- Modifying **settings** (user scope: `claude/settings.json`; project-shared: `.claude/settings.json` — does not exist yet; project-local: `.claude/settings.local.json` — already exists, untracked)
+- Creating or modifying an **agent** (user scope: `claude/agents/`; repo scope: `.claude/agents/`)
+- Creating or modifying a **skill** (user scope: `claude/skills/`; repo scope: `.claude/skills/`)
+- Creating or modifying a **command** (user scope: `claude/commands/`; repo scope: `.claude/commands/`)
+- Creating or modifying a **hook** (user scope: `claude/hooks/`; repo scope: `.claude/hooks/`)
+- Creating or modifying a **reference** (user scope: `claude/references/`; repo scope: `.claude/references/`)
+- Modifying **CLAUDE.md** (user scope: `claude/CLAUDE.md`; project scope: `.claude/CLAUDE.md`)
+- Modifying **settings** (user scope: `claude/settings.json`; project-shared: `.claude/settings.json`; project-local: `.claude/settings.local.json`)
 
 ### Rules
 
-1. **Ask first, act second.** Never assume the scope. The question takes five seconds; fixing a misplaced artifact takes much longer.
-2. **Show the concrete paths.** When asking, include the actual directory paths so the user can confirm without needing to remember the mapping.
-3. **For artifact types that only exist in user scope today** (agents, commands, hooks, references): still confirm intent, because the user may want to create a repo-scope equivalent or may be confused about where the artifact will land.
-4. **Do not skip this step** even if the user's request seems to imply a scope. Explicit confirmation prevents mistakes.
+1. **Ask first, act second.** Ask even when the request seems to imply a scope. Never assume it; fixing a misplaced artifact takes much longer than the question.
+2. **Show the concrete paths.** Include the directory paths in the question so the user can confirm without remembering the mapping.
 
 ## Repository Design Intent (Mandatory Context)
 
@@ -44,4 +42,9 @@ This self-containment constraint applies to everything `install.sh` installs —
 
 ## Project Constitution
 
-This repository has a Project Constitution defining repo-scoped invariants that govern all work here. See `.claude/constitution.md` for the full text, definitions, severity rules, and the canonical enumeration of how these principles are enforced.
+This repository has a Project Constitution defining repo-scoped invariants that govern all work here. The two principles:
+
+- **Parallel session isolation:** each session runs in its own worktree. No agent, hook, or artifact writes to a fixed path shared across sessions. Session artifacts are namespaced by `SESSION_TS` or another session-unique ID.
+- **Install-time self-containment:** everything under `claude/` must work after `install.sh` copies it to `~/.claude/`. It must not use relative paths, symlinks, or reads of repo paths.
+
+See `.claude/constitution.md` for the full text, severity rules, and how these principles are enforced.

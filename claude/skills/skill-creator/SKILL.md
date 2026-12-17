@@ -118,6 +118,8 @@ This goes without saying, but skills must not contain malware, exploit code, or 
 
 Prefer using the imperative form in instructions.
 
+**Deterministic steps** - If a step has one correct output for a given input, move it into a script under `scripts/` and have the skill call it. Keep judgment calls in the prose. Full rule: `~/.claude/references/deterministic-steps.md`.
+
 **Defining output formats** - You can do it like this:
 
 ```markdown

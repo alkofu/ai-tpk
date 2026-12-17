@@ -71,9 +71,9 @@ Select labels to apply to the issue as follows:
 
 - The `enhancement` label is always applied (it exists in most repos as a GitHub default).
 - Conditionally apply each `review:*` label by inspecting the user's description AND the Phase B clarification answers for signal keywords:
-  - `review:security` — apply when the description or clarification mentions: auth, authentication, authorization, password, token, credential, secret, encryption, CSRF, XSS, SQL injection, sandbox escape, privilege, permission boundary.
-  - `review:performance` — apply when the description or clarification mentions: latency, throughput, hot path, N+1, query optimisation, memory pressure, caching, indexing, batch, bulk, concurrency.
-  - `review:complexity` — apply when the description or clarification mentions: refactor, restructure, simplify, abstraction, design pattern, architecture, layering, multi-step pipeline.
+  - `review:security` — apply when the description or clarification contains a security keyword from `~/.claude/references/specialist-triggering.md`, matched as that file's Matching section describes.
+  - `review:performance` — apply when the description or clarification contains a performance keyword from the same file.
+  - `review:complexity` — apply when the description or clarification contains a complexity keyword from the same file.
   - `review:facts` — apply when the description or clarification makes load-bearing claims about external systems, third-party APIs, library behaviour, version-specific features, or anything where citation accuracy matters.
 - If unsure, omit the label. Reviewers can be added later by editing the issue. Over-labelling routes work to specialists unnecessarily; under-labelling is recoverable.
 

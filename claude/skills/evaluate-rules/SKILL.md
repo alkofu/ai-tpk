@@ -68,7 +68,7 @@ Cross-file criteria (B3, B4, B5, C6) look beyond the target. Bound that search t
 
 | ID | Check | Applies to |
 |----|-------|------------|
-| C1 | Behavioral rules are firm, with no hedging. "Try to", "consider", "where possible", and "generally" on a rule the author actually requires warn; keep hedges only where judgment is genuinely wanted. | all |
+| C1 | Behavioral rules are firm, with no hedging. "Try to", "consider", "where possible", "generally", and "should" on a rule the author actually requires warn. Models read "should" as optional, so write "must" or delete the rule. Keep hedges only where judgment is genuinely wanted. | all |
 | C2 | Every prohibition that could leave the agent stuck names the alternative: "Don't X; do Y instead." | all |
 | C3 | Facts and procedures are stated positively — "Use pnpm", or the steps in order — not as a list of things to avoid. | all |
 | C4 | Instructions are concrete: they name files, commands, thresholds, and examples, not adjectives ("keep functions small" → "split functions over 50 lines"). | all |
@@ -76,6 +76,9 @@ Cross-file criteria (B3, B4, B5, C6) look beyond the target. Bound that search t
 | C6 | The instruction does not contradict the codebase or another instruction file. When it deliberately contradicts existing code, it says so and names the migration; otherwise the code wins in practice. | all |
 | C7 | Emphasis is rare. When MUST, NEVER, CRITICAL, or ALL CAPS appear on many lines, none of them stands out; warn and suggest keeping emphasis for the few rules that matter most. | all |
 | C8 | Text describes the current state. Time-relative wording ("recently added", "the new flow", "we used to") and change history belong in commits, not instructions. | all |
+| C9 | One term per concept. Synonyms for the same thing ("check" / "verify" / "validate", or "plan" / "proposal") warn, because the model may treat them as different things. Fix: pick one term and replace the others. | all |
+| C10 | A limiting condition comes before the instruction it limits: "If the build fails, stop." A trailing condition ("Stop if the build fails.") warns, because models tend to drop trailing conditions. Fix: move the condition to the front. | all |
+| C11 | One instruction per sentence. A sentence that bundles several instructions with "and", semicolons, or a chain of clauses warns, because a bundled rule is easy to half-follow and hard to quote. Fix: split it into one sentence per instruction. | all |
 
 ### D. Is the file in good shape?
 

@@ -12,7 +12,7 @@ Before entering Phase B clarification, DM must run `gh auth status --active` via
 
 ### Phase A: Classification override
 
-Phase A normally classifies the user's question by topic (security, performance, complexity, etc.) and selects 0-3 research agents. For this protocol, override Phase A classification: select **no research agents**. DM handles Phase B clarification directly using the same DM-direct path used for the 'Simple conversational / general' row of the Phase A classification table (`dungeonmaster.md § Phase A — Question Classification § 'Simple conversational / general' row`). No agent delegation occurs in Phase B.
+Phase A normally classifies the user's question by topic (security, performance, complexity, etc.) and selects 0-3 research agents. For this protocol, override Phase A classification: select **no research agents**. DM handles Phase B clarification directly using the same DM-direct path used for the 'Simple conversational / general' row of the Phase A classification table (`dm-advisory-workflow.md § Phase A — Question Classification § 'Simple conversational / general' row`). No agent delegation occurs in Phase B.
 
 ### Phase B: DM-direct clarification
 
@@ -83,7 +83,7 @@ After Phase C produces the rendered title, body, and label list, DM presents the
 
 ### Bitsmith delegation: "Create GitHub Issue Task"
 
-After the user confirms, DM delegates to Bitsmith using the Agent tool. This delegation is modelled on the `--save-report` post-synthesis step at `dungeonmaster.md § '--save-report' post-synthesis step`. DM populates `{literal session timestamp string}`, `{derived title}`, the labels list, and `{full Phase C rendered body, verbatim}` from the values produced in earlier steps. `SESSION_TS` is passed as a literal string (the value DM captured in Phase 0), not as a shell variable — Bitsmith substitutes the literal `SESSION_TS` value when constructing the paths it passes to the Write tool. The title is passed via a temp file (not inline in the Bash command) to prevent shell interpretation of special characters. Bitsmith's normal Bash and Write tools handle this; the execute allowlist does not apply because this is an ordinary Bitsmith delegation, not an execute dispatch.
+After the user confirms, DM delegates to Bitsmith using the Agent tool. This delegation is modelled on the `--save-report` post-synthesis step at `dm-advisory-workflow.md § '--save-report' post-synthesis step`. DM populates `{literal session timestamp string}`, `{derived title}`, the labels list, and `{full Phase C rendered body, verbatim}` from the values produced in earlier steps. `SESSION_TS` is passed as a literal string (the value DM captured in Phase 0), not as a shell variable — Bitsmith substitutes the literal `SESSION_TS` value when constructing the paths it passes to the Write tool. The title is passed via a temp file (not inline in the Bash command) to prevent shell interpretation of special characters. Bitsmith's normal Bash and Write tools handle this; the execute allowlist does not apply because this is an ordinary Bitsmith delegation, not an execute dispatch.
 
 The delegation prompt template DM sends to Bitsmith is:
 

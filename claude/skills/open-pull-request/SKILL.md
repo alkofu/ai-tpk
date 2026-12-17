@@ -64,15 +64,11 @@ The description must be honest: describe what the diff does, not what was planne
 
 ## Workflow
 
-1. **Check existing PR status**: Before starting work, check if the current branch already has an open or merged PR associated with it.
-   - **GitHub**: `gh pr list --head $(git branch --show-current)` to check for open PRs, and `gh pr list --head $(git branch --show-current) --state merged` for merged PRs.
-   - **GitLab**: `glab mr list --source-branch $(git branch --show-current)` for open MRs, and `glab mr list --source-branch $(git branch --show-current) --state merged` for merged MRs.
-   - **If a PR/MR exists** (open or merged): This branch has already been used. **Do not** add new commits to it. Instead:
-     - Stash any uncommitted changes: `git stash`
-     - Switch to the main branch: `git checkout main` (or `master`/`develop` as appropriate)
-     - Fetch latest changes: `git pull origin main` (or appropriate remote/branch)
-     - Proceed to step 2 to create a new branch for the new work
-   - **If no PR/MR exists**: Continue to step 2.
+1. **Check existing PR status**: Before starting work, run `git branch --show-current` to get the current branch name, then check whether that branch already has an open or merged PR. The commands below take that name as `<current-branch>`; substitute the literal value, not `$(...)`.
+   - **GitHub**: `gh pr list --head <current-branch>` for open PRs, and `gh pr list --head <current-branch> --state merged` for merged PRs.
+   - **GitLab**: `glab mr list --source-branch <current-branch>` for open MRs, and `glab mr list --source-branch <current-branch> --state merged` for merged MRs.
+   - **If a PR/MR exists** (open or merged): the branch has already been used, so do not add new commits to it. Run `git fetch origin`, then start the new work in a new worktree based on the latest default branch (`EnterWorktree` when available, otherwise `git worktree add -b <new-branch> <path> refs/remotes/origin/<default-branch>`). Uncommitted changes stay in the old worktree; if they belong to the new work, ask the user how to move them. Then continue at step 2.
+   - **If no PR/MR exists**: continue to step 2.
 
 2. **Inspect state**: `git status`, `git branch --show-current`, confirm remote and default branch.
 
@@ -122,7 +118,7 @@ The description must be honest: describe what the diff does, not what was planne
 
 8. **Open PR (always draft, assign to the user)**:
    - **GitHub**: `gh pr create --draft --assignee @me --title "..." --body-file -` (body on stdin via heredoc)
-     Use `@me` so the PR is **assigned to the person opening it** (the user’s GitHub account). Adjust only if the repo uses a different assignee rule.
+     Use `@me` so the PR is **assigned to the person opening it** (the user’s GitHub account).
    - **GitLab**: `glab mr create --draft --assignee @me` (or your login) with the same title/body rules; use the web UI only if you mirror draft + assignee there.
 
 Never omit `--draft` unless the user explicitly asks for a ready-for-review PR.
@@ -232,7 +228,11 @@ Closes #N
 
 - **Explicit request:** Page in and execute `~/.claude/references/draft-issue-protocol.md` (the same invocation `/feature --file-issue` uses; the protocol requires no changes), then append the resulting `Closes #N` line (derived from the issue number the protocol returns) verbatim to the end of the PR body, exactly as an upstream-supplied closing keyword would have been appended. If an upstream closing keyword already exists, do not file another issue.
 - **No explicit request:** Proceed unchanged — the PR is opened with no linked issue and no closing keyword beyond any upstream-supplied ones.
-- **Mid-flow abort/cancel/decline fallback:** `draft-issue-protocol.md` was written for the top-level `/draft-issue` session, so two of its branches end the whole session — its gh-auth pre-flight ("### Pre-flight: gh auth status check") on a non-zero `gh auth status`, and its final confirmation ("### User confirmation before delegation") if the user rejects the drafted issue. When the protocol is invoked from `/open-pr`, those "end the session" branches are reinterpreted as "return control to `/open-pr` and open the PR with no linked issue and no closing keyword." This reinterpretation is caller-side only and does not alter `draft-issue-protocol.md`; no abort, cancel, decline, or gh-auth failure during the inline protocol may terminate the PR-opening flow.
+- **Mid-flow abort/cancel/decline fallback:** `draft-issue-protocol.md` was written for the top-level `/draft-issue` session, so two of its branches end the whole session:
+  - Its gh-auth pre-flight ("### Pre-flight: gh auth status check"), on a non-zero `gh auth status`.
+  - Its final confirmation ("### User confirmation before delegation"), if the user rejects the drafted issue.
+
+  When the protocol is invoked from `/open-pr`, treat both "end the session" branches as "return control to `/open-pr` and open the PR with no linked issue and no closing keyword." This applies on the caller side only and does not alter `draft-issue-protocol.md`. No abort, cancel, decline, or gh-auth failure during the inline protocol may terminate the PR-opening flow.
 - **Standing guardrail:** filing is limited to a brand-new issue; there is no path to look up, search, or enter an existing issue number.
 
 ## Examples (end-to-end)
@@ -285,4 +285,3 @@ When inline comments or change requests arrive:
 
 - **Commits**: Follow **commit-message-guide** for message bodies and footers. It also documents **WIP** and **fixup!** subject lines—pair fixup commits with `git rebase -i --autosquash` to merge them into the target commit.
 - **Sync with main**: Step 6 fetches remote refs and rebases the branch onto `refs/remotes/origin/main` with automated conflict resolution before pushing. The conflict-resolution algorithm is defined in `~/.claude/references/conflict-resolution-rebase.md`; step 6c.2 delegates to that reference. The `/sync-pr` command performs the same rebase logic independently for post-PR-creation syncing. If conflicts were resolved during the rebase, `validate-before-pr` is re-run before proceeding to push.
-- **MCP / automation**: Skills named like “open-pull-request” on catalogs (e.g. [MCP Market](https://mcpmarket.com/tools/skills/open-pull-request)) usually wrap the same steps; this document defines **naming** and **titles** so any tool or CLI you use stays consistent.

@@ -15,7 +15,7 @@ Assume the code is the primary source of truth and is readable by engineers. Do 
 1. **Gap analysis** — Apply the `doc-review` skill: its discovery procedure, four analysis areas (coverage, accuracy, discoverability, onboarding readability), three finding tiers, and false-positive suppression rules. When updating docs after a change, compare existing docs against the diff and flag what the change made stale or missing.
 2. **Outline** — Plan the structure with a clear heading hierarchy. Identify where examples, tables, or diagrams earn their place.
 3. **Write** — Follow the style rules below and match the conventions of the surrounding docs. Prefer working examples (extracted from tests or real usage) over prose descriptions of how to call something. Write an OpenAPI spec for REST interfaces only when the project already uses one or the task asks for it.
-4. **Validate** — Verify technical accuracy against the code, run the project's spellcheck and Markdown lint if it has them, check links, and confirm the heading hierarchy navigates logically.
+4. **Validate** — Verify technical accuracy against the code, run the project's spellcheck and Markdown lint if it has them, check links, and confirm the heading hierarchy navigates logically. When the change rewrites existing text, compare the result against the original for lost or added facts.
 5. **Report** — Summarize created or modified files with a one-line description each.
 
 Keep doc updates in the same PR as the change they describe.
@@ -116,6 +116,10 @@ Use for non-obvious behavior, contract details (units, edge cases, side effects)
 - Prefer short sections, lists, and tables over long paragraphs.
 - Treat the reader as capable of reading code.
 - Do not inflate docs with exhaustive descriptions unless explicitly requested.
+- Fact fidelity: when rewriting or updating existing text, keep every fact, number, unit, condition, negation, and level of certainty ("may", "usually") from the source, and add none. If the reader needs a fact the source does not give, say that it is missing instead of guessing.
+- Condition before instruction: "If the build fails, read the log.", not "Read the log if the build fails."
+- One term per concept across a document. Do not alternate "config", "settings", and "options" for the same thing.
+- Warnings: state the command or condition first, then the risk. "Do not run this against production. It deletes rows."
 
 ## Compression rule
 

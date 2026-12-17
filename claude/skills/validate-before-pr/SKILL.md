@@ -114,13 +114,29 @@ node -e "process.exit(require('./package.json').scripts?.['spellcheck'] ? 0 : 1)
 - If the probe passes and `npm run spellcheck` **passes** (exit code 0): proceed to Step 3.
 - If the probe passes and `npm run spellcheck` **fails** (non-zero exit): stop immediately. Do not open the PR. Report the full output to the user and request that the spelling issues be fixed before retrying.
 
+### Step 2d — Evaluate changed instruction files
+
+Run this once, after Steps 1 through 2c have passed or been skipped. It is advisory and never blocks the PR.
+
+Run the following as a standalone Bash call, substituting the repository's default branch for `main` if it differs:
+
+```
+git diff --name-only origin/main...HEAD
+```
+
+From the output, select paths that match any of these patterns: `CLAUDE.md`, `AGENTS.md`, `.claude/rules/**/*.md`, `agents/*.md`, `**/SKILL.md`, `references/**/*.md`.
+
+- If no path matches: skip with note "No instruction files changed — skipping rule evaluation." Proceed to Step 3.
+- If any path matches: invoke the `evaluate-rules` skill with exactly those matched files as its targets. Include its report in the handoff. Proceed to Step 3 regardless of the findings; they are for the user to act on, not a gate.
+
 ### Step 3 — Proceed to open-pull-request
 
-Only after all of Steps 1, 1b, 1c, 2, 2b, and 2c pass (or are legitimately skipped) may you proceed to the `open-pull-request` skill to create the pull request.
+Only after all of Steps 1, 1b, 1c, 2, 2b, and 2c pass (or are legitimately skipped) may you proceed to the `open-pull-request` skill to create the pull request. Step 2d runs before this step and does not affect whether the PR opens.
 
 ## Fail-Fast Behavior
 
-- Stop on the first failure. Do not run Step 1b if Step 1 failed; do not run Step 1c if Step 1b failed; do not run Step 2 if Step 1c failed; do not run Step 2b if Step 2 failed.
+- Stop on the first failure. Do not run Step 1b if Step 1 failed; do not run Step 1c if Step 1b failed; do not run Step 2 if Step 1c failed; do not run Step 2b if Step 2 failed; do not run Step 2c if Step 2b failed.
+- Step 2d never fails the gate. Its findings are reported, and the PR still opens.
 - Report which check failed and include its full output so the user can act on it.
 - Do not attempt to open the PR until all checks pass.
 - The presence-check skip in Steps 1b, 1c, 2b, and 2c (when `lint:sh`, `lint:yaml`, `format:check:sh`, or `spellcheck` is absent from `package.json`) is NOT a failure — it is a graceful no-op.

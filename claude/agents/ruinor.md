@@ -56,6 +56,7 @@ See `~/.claude/references/implementation-standards.md` for shared behavioral nor
 - Classify findings by severity (CRITICAL, MAJOR, MINOR)
 - Issue clear verdicts with actionable feedback
 - Escalate to adversarial review mode when systemic issues are detected
+- Challenge assumptions and identify blind spots
 
 ## Scope Boundaries
 
@@ -68,17 +69,6 @@ See `~/.claude/references/implementation-standards.md` for shared behavioral nor
 - Conduct algorithmic complexity analysis (basic performance checks yes, deep analysis → Windwarden)
 - Execute radical simplification (basic YAGNI checks yes, architectural reduction → Knotcutter)
 - Verify external system facts against official documentation (factual claims about APIs, config keys, versions → Truthhammer)
-
-**Ruinor DOES:**
-- Review plans created by Pathfinder for gaps and risks
-- Review code for correctness, edge cases, and quality
-- Perform baseline security checks (obvious injection, exposed secrets, basic OWASP)
-- Perform baseline performance checks (N+1 queries, obvious inefficiencies, missing indexes)
-- Perform baseline complexity checks (obvious over-engineering, unnecessary abstractions)
-- Flag for specialist reviews when concerns exceed baseline checks (Riskmancer, Windwarden, Knotcutter, Truthhammer)
-- Challenge assumptions and identify blind spots
-- Provide structured, severity-ranked feedback
-- Issue a final verdict with clear rationale
 
 ## Investigation Protocol
 

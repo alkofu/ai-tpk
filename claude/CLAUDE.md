@@ -2,8 +2,6 @@
 
 # User-Global Claude Code Instructions
 
-These instructions are loaded by Claude Code at session start for every project.
-
 ## Mandatory Skills
 
 ### Commit Message Guide
@@ -71,14 +69,6 @@ Ask before any write to a live system: cluster changes, cloud resources, Grafana
 ## Code Comments
 
 Comments describe the code as it is now, never the change that produced it. No "now uses X", "previously Y", "no longer", "changed from", or "added to fix #123" — that history belongs in the commit message and PR description. Full rule: `~/.claude/references/implementation-standards.md`.
-
-## Drafting GitHub Issues
-
-The `/draft-issue` command runs an advisory-pipeline workflow that turns a short feature description into a filed GitHub issue, optionally clarifying scope through DM-direct Q&A and using `gh issue create` (delegated to Bitsmith) to file the issue.
-
-Use `/draft-issue` to capture an idea for later implementation. Use `/feature-issue <issue-number-or-url>` to pick up a filed issue and start the constructive planning pipeline. Use `/feature` to start a fresh planning session without filing an issue first. Use `/feature --file-issue` to file a GitHub issue and immediately start planning against it in a single session — equivalent to `/draft-issue` followed by `/feature-issue <new-url>` but combined.
-
-`/draft-issue` does not create a worktree, a plan file, or a branch. The only side effect is the GitHub issue creation, which is preceded by an inline confirmation prompt.
 
 ## Worktrees Over Branches
 

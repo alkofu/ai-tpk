@@ -70,7 +70,7 @@ For each item in the locked item set:
 
 ## Three-strike rule
 
-If any single `gh` operation fails three consecutive times for the same item, halt the entire task and surface a structured failure report to DM per your standard Escalation Protocol (see `bitsmith.md` § Escalation Protocol). Do not retry beyond three.
+If any single `gh` operation fails three consecutive times for the same item, halt the entire task and surface a structured failure report to DM per your standard escalation protocol (see `bitsmith.md` § How to Escalate). Do not retry beyond three.
 
 ## Outcome reporting
 

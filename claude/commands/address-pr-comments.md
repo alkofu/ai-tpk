@@ -185,8 +185,9 @@ Consider:
 
 **4d. Categorize the response** as one of:
 
-- **FIX** -- The reviewer is right and the code should be changed. The reply acknowledges
-  the issue and states what will be (or has been) fixed.
+- **FIX** -- The reviewer is right and something should be changed. The reply acknowledges
+  the issue and states what will be (or has been) fixed. Each FIX names its fix targets
+  (see 4f).
 - **COMPROMISE** -- The reviewer has a point but a full change is not warranted. The reply
   proposes a middle ground.
 - **PUSH-BACK** -- The current implementation is correct or intentional. The reply explains
@@ -210,10 +211,24 @@ The reply should be:
 ```
 Proposed response (category: <CATEGORY>):
 
+Fix targets: <list below, or "none" for non-FIX categories>
+- Code: <file:lines> -- <change>
+- Code comments: <file:lines> -- <change>
+- Tests: <file> -- <change>
+- Docs: <file or section> -- <change>
+- PR description: <section> -- <change>
+
 <draft reply text>
 
 Actions: [approve] [edit] [skip] [quit]
 ```
+
+Include only the target types the fix touches. Each target line names the exact location and
+states the change in one line.
+
+**Presentation rule:** Never group threads or comments. Present each thread on its own, even
+when several reviewer comments look alike. Merge comments only when both the reviewer's comment
+and the proposed reply are substantively the same, and say so explicitly in the proposal.
 
 **4g. Handle the user's decision.**
 
@@ -308,6 +323,7 @@ incrementally after each thread so progress is preserved if the session is inter
 > <reviewer comment body, block-quoted>
 
 **Category:** <FIX | COMPROMISE | PUSH-BACK | ALREADY-ADDRESSED | ACKNOWLEDGE>
+**Fix targets:** <comma-separated list of: code, code comments, tests, docs, PR description; or "none">
 **Proposed reply:**
 > <draft reply text>
 

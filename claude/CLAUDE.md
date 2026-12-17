@@ -35,6 +35,11 @@ All Bash tool usage is governed by `~/.claude/references/bash-style.md`. The rul
 - If a simpler approach exists than what was requested, say so before proceeding.
 - When you are confused or lack sufficient context, stop and ask. Do not guess.
 
+## Replies
+
+- Start a reply with the answer or the result. Do not restate the question.
+- The first time you use a term, identifier, or name the reader has not seen, say what it is in a few words. Do not use a label you coined during the session (for example "option B" or "the fallback path") unless the same reply defines it.
+
 ## MCP Before CLI
 
 For services with an MCP server, use the MCP tools first for reads, with the target environment selected explicitly. Fall back to the CLI only if the MCP tools are unavailable or fail, and then pass the environment on the CLI too (for example `kubectl --context <name>`). Never rely on a current or default context.

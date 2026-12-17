@@ -104,7 +104,7 @@ Capture Ruinor's verdict, full findings body, and its "Specialist Review Recomme
 **Selection** — union of three sets, each applied as follows:
 1. `<flag-specialists>` from Step 1, honored unconditionally.
 2. The specialists named in Ruinor's "Specialist Review Recommended" field.
-3. Keyword fallback, applied only if sets 1 and 2 are both empty. Use the PR title and body (PR mode) and the changed file paths. Apply the triggering logic in `~/.claude/agents/dungeonmaster.md` (Phase 2 and Phase 4) and `~/.claude/references/specialist-triggering.md`.
+3. Keyword fallback, applied only if sets 1 and 2 are both empty. Use the PR title and body (PR mode) and the changed file paths. Match them against the keyword list in `~/.claude/references/specialist-triggering.md` and select each specialist whose keywords appear.
 
 Ruinor is always invoked; these flags never skip it.
 

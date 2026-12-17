@@ -1,27 +1,19 @@
 ---
 name: validate-before-pr
-description: REQUIRED before opening any pull request. Always invoke when about to open a PR, create a merge request, push for review, or run pre-PR checks. Runs lint and format checks as a gate before PR creation.
-TRIGGER: user asks to open a PR or merge request, asks to push for review, mentions pre-PR validation, or calls the open-pull-request skill.
-DO NOT SKIP: applies to all PR creation regardless of repository or context.
+description: REQUIRED before opening any pull request. Always invoke when about to open a PR, create a merge request, push for review, or run pre-PR checks. Runs lint and format checks as a gate before PR creation. Trigger when the user asks to open a PR or merge request, asks to push for review, mentions pre-PR validation, or calls the open-pull-request skill. Applies to all PR creation regardless of repository or context.
 ---
 
 # Validate Before PR
 
-This skill is a mandatory gate that runs lint and format checks before any pull request is opened. It must be invoked before the `open-pull-request` skill. If either check fails, the PR must not be opened until the failures are resolved.
+This skill is a mandatory gate that runs lint and format checks before any pull request is opened. It must be invoked before the `open-pull-request` skill. If any check fails, the PR must not be opened until the failures are resolved.
 
 ## IMPORTANT: When This Skill Applies
 
-This skill is **mandatory** for:
-- Any request to open, create, or draft a pull request or merge request
-- Any workflow that leads to invoking the `open-pull-request` skill
-- Requests to "push for review" or "push and open a PR"
-- Pre-PR validation checks requested explicitly
-
-**Do not** open a PR through any means without running this skill first.
+This skill is **mandatory** for every PR and merge request, including requests to push for review. The rule is owned by `~/.claude/CLAUDE.md` § Validate Before PR.
 
 ## Steps
 
-Each check must be run as a **separate, standalone Bash call**. Do not chain commands with `&&` or `;` — this is required by the bash-style rule.
+Each check must be run as a **separate, standalone Bash call** (see the bash-style rule in `~/.claude/CLAUDE.md`).
 
 ### Step 0 — Detect stack
 
@@ -58,8 +50,10 @@ Run the following as a standalone Bash call, using the `<lint_cmd>` value captur
 Run the following probe as a standalone Bash call:
 
 ```
-node -e "process.exit(require('./package.json').scripts?.['lint:sh'] ? 0 : 1)" 2>/dev/null && npm run lint:sh
+node -e "process.exit(require('./package.json').scripts?.['lint:sh'] ? 0 : 1)" 2>/dev/null
 ```
+
+If the probe exits 0, run `npm run lint:sh` as a separate standalone Bash call.
 
 - If the `node -e` probe exits non-zero (script not declared in package.json) or if `package.json` does not exist: skip with note "No `lint:sh` script declared in package.json — skipping shell lint." This is not a failure.
 - If the probe passes and `npm run lint:sh` **passes** (exit code 0): proceed to Step 1c.
@@ -70,8 +64,10 @@ node -e "process.exit(require('./package.json').scripts?.['lint:sh'] ? 0 : 1)" 2
 Run the following probe as a standalone Bash call:
 
 ```
-node -e "process.exit(require('./package.json').scripts?.['lint:yaml'] ? 0 : 1)" 2>/dev/null && npm run lint:yaml
+node -e "process.exit(require('./package.json').scripts?.['lint:yaml'] ? 0 : 1)" 2>/dev/null
 ```
+
+If the probe exits 0, run `npm run lint:yaml` as a separate standalone Bash call.
 
 - If the `node -e` probe exits non-zero (script not declared in package.json) or if `package.json` does not exist: skip with note "No `lint:yaml` script declared in package.json — skipping YAML lint." This is not a failure.
 - If the probe passes and `npm run lint:yaml` **passes** (exit code 0): proceed to Step 2.
@@ -95,8 +91,10 @@ Otherwise, run the following as a standalone Bash call, using the `<format_check
 Run the following probe as a standalone Bash call:
 
 ```
-node -e "process.exit(require('./package.json').scripts?.['format:check:sh'] ? 0 : 1)" 2>/dev/null && npm run format:check:sh
+node -e "process.exit(require('./package.json').scripts?.['format:check:sh'] ? 0 : 1)" 2>/dev/null
 ```
+
+If the probe exits 0, run `npm run format:check:sh` as a separate standalone Bash call.
 
 - If the `node -e` probe exits non-zero (script not declared in package.json) or if `package.json` does not exist: skip with note "No `format:check:sh` script declared in package.json — skipping shell format check." This is not a failure.
 - If the probe passes and `npm run format:check:sh` **passes** (exit code 0): proceed to Step 2c.
@@ -107,8 +105,10 @@ node -e "process.exit(require('./package.json').scripts?.['format:check:sh'] ? 0
 Run the following probe as a standalone Bash call:
 
 ```
-node -e "process.exit(require('./package.json').scripts?.['spellcheck'] ? 0 : 1)" 2>/dev/null && npm run spellcheck
+node -e "process.exit(require('./package.json').scripts?.['spellcheck'] ? 0 : 1)" 2>/dev/null
 ```
+
+If the probe exits 0, run `npm run spellcheck` as a separate standalone Bash call.
 
 - If the `node -e` probe exits non-zero (script not declared in package.json) or if `package.json` does not exist: skip with note "No `spellcheck` script declared in package.json — skipping spell check." This is not a failure.
 - If the probe passes and `npm run spellcheck` **passes** (exit code 0): proceed to Step 3.
@@ -127,7 +127,7 @@ git diff --name-only origin/main...HEAD
 From the output, select paths that match any of these patterns: `CLAUDE.md`, `AGENTS.md`, `.claude/rules/**/*.md`, `agents/*.md`, `**/SKILL.md`, `references/**/*.md`.
 
 - If no path matches: skip with note "No instruction files changed — skipping rule evaluation." Proceed to Step 3.
-- If any path matches: invoke the `evaluate-rules` skill with exactly those matched files as its targets. Include its report in the handoff. Proceed to Step 3 regardless of the findings; they are for the user to act on, not a gate.
+- If any path matches: invoke the `evaluate-rules` skill with exactly those matched files as its targets. Include the report in the handoff. Proceed to Step 3 regardless of findings. Findings are for the user to act on; they do not gate the PR.
 
 ### Step 3 — Proceed to open-pull-request
 

@@ -141,10 +141,6 @@ Print the review inline. Do not delegate further or trigger a revise loop. The s
 
 **Specialist verdicts and findings:** for each specialist invoked, print its full response body. If none were invoked, write "No specialists invoked."
 
-**Aggregate verdict**, first matching rule wins:
-1. **REJECT**: any reviewer issued REJECT.
-2. **REVISE**: any reviewer issued REVISE with CRITICAL, MAJOR, or HIGH findings. Truthhammer CRITICAL and HIGH count; MEDIUM and LOW do not. A REVISE with only MINOR findings becomes ACCEPT-WITH-RESERVATIONS.
-3. **ACCEPT-WITH-RESERVATIONS**: any reviewer issued ACCEPT-WITH-RESERVATIONS.
-4. **ACCEPT**: all reviewers issued ACCEPT.
+**Aggregate verdict:** combine Ruinor's and every invoked specialist's verdicts with the rules in `~/.claude/references/verdict-taxonomy.md` § Aggregation.
 
 **Footer:** "Review complete. Nothing was posted to GitHub."

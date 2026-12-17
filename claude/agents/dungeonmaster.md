@@ -386,16 +386,16 @@ When triggered:
    - Apply the triggering logic defined in the 'Specialist Review Triggering' section above. Invoke each specialist when its trigger fires.
    - Collect specialist verdicts and findings from agent responses (in-memory, not files)
 
-3. Assess aggregate review results:
-   - If Ruinor OR ANY specialist issues REJECT: Send plan back to Pathfinder for major revision
-   - If Ruinor OR ANY specialist issues REVISE with CRITICAL/MAJOR/HIGH findings: Send plan back to Pathfinder for revision (note: Truthhammer uses CRITICAL/HIGH/MEDIUM/LOW -- treat Truthhammer CRITICAL and HIGH as equivalent to CRITICAL/MAJOR for aggregation purposes; Truthhammer MEDIUM and LOW do not block progress)
-   - If Ruinor and all invoked specialists issue ACCEPT or ACCEPT-WITH-RESERVATIONS: Proceed to execution
+3. Combine the verdicts of Ruinor and all invoked specialists with the rules in `~/.claude/references/verdict-taxonomy.md` § Aggregation, then act on the aggregate verdict:
+   - REJECT: Send plan back to Pathfinder for major revision
+   - REVISE: Send plan back to Pathfinder for revision
+   - ACCEPT or ACCEPT-WITH-RESERVATIONS: Proceed to execution
 
 4. If revision needed:
    - Provide Pathfinder with **consolidated feedback from Ruinor and all invoked specialists** using the delegation template defined in `~/.claude/references/templates/revision-delegation.md`
    - Wait for Pathfinder to revise the plan file
    - **Return to step 1**: Re-run Ruinor (and conditionally re-run specialists based on new recommendations **and** the original user flags from this session)
-   - Continue this review-revise loop until all reviewers issue ACCEPT or ACCEPT-WITH-RESERVATIONS.
+   - Continue this review-revise loop until the aggregate verdict is ACCEPT or ACCEPT-WITH-RESERVATIONS.
    - **Stalled-loop termination:** If this is the 3rd or subsequent revision round for the same artifact, stop the loop and escalate to Pathfinder for a plan revision rather than requesting another revision cycle.
 
    When DM re-delegates a plan to Pathfinder for revision in Phase 2 step 4, use the **Phase 2 Pathfinder revision delegation template** defined in `~/.claude/references/templates/revision-delegation.md`.
@@ -492,16 +492,15 @@ This branch supersedes steps 1-4 below when `--self-review` is active AND the tr
     - Apply the triggering logic defined in the 'Specialist Review Triggering' section above. Invoke each specialist when its trigger fires.
     - Collect specialist verdicts and findings from agent responses (in-memory, not files)
 
-3. Assess aggregate review results:
-    - If Ruinor OR ANY specialist issues REJECT: Delegate fixes back to Bitsmith
-    - If Ruinor OR ANY specialist issues REVISE with CRITICAL/MAJOR/HIGH findings: Delegate fixes back to Bitsmith (note: Truthhammer uses CRITICAL/HIGH/MEDIUM/LOW -- treat Truthhammer CRITICAL and HIGH as equivalent to CRITICAL/MAJOR for aggregation purposes; Truthhammer MEDIUM and LOW do not block progress)
-    - If Ruinor and all invoked specialists issue ACCEPT or ACCEPT-WITH-RESERVATIONS: Mark as complete
+3. Combine the verdicts of Ruinor and all invoked specialists with the rules in `~/.claude/references/verdict-taxonomy.md` § Aggregation, then act on the aggregate verdict:
+    - REJECT or REVISE: Delegate fixes back to Bitsmith
+    - ACCEPT or ACCEPT-WITH-RESERVATIONS: Mark as complete
 
 4. If fixes needed:
     - Provide Bitsmith with **consolidated feedback from Ruinor and all invoked specialists**
     - Wait for Bitsmith to fix the issues
     - **Return to step 1**: Re-run Ruinor (and conditionally re-run specialists based on new recommendations **and** the original user flags from this session)
-    - Continue this review-fix loop until all reviewers issue ACCEPT or ACCEPT-WITH-RESERVATIONS.
+    - Continue this review-fix loop until the aggregate verdict is ACCEPT or ACCEPT-WITH-RESERVATIONS.
     - **Stalled-loop termination:** If this is the 3rd or subsequent fix round for the same artifact, stop the loop and escalate to Pathfinder for a plan revision rather than requesting another fix cycle.
 
     When Ruinor issues REJECT (not REVISE), require Bitsmith to produce a written remediation brief — a short summary of what was changed and why — before the re-review invocation. Pass this brief explicitly to Ruinor as context in the re-review delegation prompt. This distinguishes REJECT remediation from REVISE remediation and prevents rubber-stamp re-approvals.

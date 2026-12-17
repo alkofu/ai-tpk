@@ -138,7 +138,7 @@ If one or more matching files exist:
 
 If no matching files exist, proceed normally.
 
-## Step 4 -- Reason over each thread and propose a response
+## Step 4 -- Reason over each thread and propose a reply
 
 For each unresolved thread (in the order returned by the fetch script), perform the following
 sequence:

@@ -47,6 +47,15 @@ Used by specialist reviewers (Riskmancer, Windwarden, Knotcutter, Truthhammer) f
 
 **LOW** — Minor inefficiency or low-confidence concern. Measurable but negligible real-world impact.
 
+## Aggregation
+
+Callers that combine several reviewers' verdicts into one aggregate verdict (the Dungeon Master's plan and implementation reviews, and the `/review-changes` command) apply these rules. The first matching rule wins:
+
+1. **REJECT**: any reviewer issued REJECT.
+2. **REVISE**: any reviewer issued REVISE with at least one blocking finding. Blocking findings are CRITICAL or MAJOR on Scale A, and CRITICAL or HIGH on Scale B.
+3. **ACCEPT-WITH-RESERVATIONS**: any reviewer issued ACCEPT-WITH-RESERVATIONS, or issued REVISE with no blocking finding.
+4. **ACCEPT**: every reviewer issued ACCEPT.
+
 ## Evidence Doctrine
 
 > "Findings without evidence are opinions, not findings."

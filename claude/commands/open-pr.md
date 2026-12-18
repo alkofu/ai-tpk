@@ -9,7 +9,7 @@ draft mode, assigned to @me, pre-flight checklist. Do not use any shortcut or si
 
 ## Post-merge verification section
 
-The PR body's `## Post-merge verification` section, when the change affects something running, comes from the plan: in a plain session, the plan in the conversation or a plan file; when the Dungeon Master is orchestrating and Pathfinder produced a plan, the plan file path Pathfinder returned, which DM passes in the delegation prompt to the agent composing the PR body so the plan's block is copied into the PR. With no plan, the `open-pull-request` skill's diff-derived rule applies.
+If the change affects something running, the PR body needs a `## Post-merge verification` section, in the format of `~/.claude/references/post-merge-verification.md`. Copy it from the plan's section of the same name. In a plain session, read the plan from the conversation or a plan file. When DM is orchestrating and Pathfinder produced a plan, DM passes the plan file path Pathfinder returned to the agent that composes the PR body, in the delegation prompt. With no plan, or a plan without that section, derive the section from the diff.
 
 ## Issue filing (opt-in)
 

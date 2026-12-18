@@ -127,11 +127,27 @@ git diff --name-only origin/main...HEAD
 From the output, select paths that match any of these patterns: `CLAUDE.md`, `AGENTS.md`, `.claude/rules/**/*.md`, `agents/*.md`, `**/SKILL.md`, `references/**/*.md`.
 
 - If no path matches: skip with note "No instruction files changed — skipping rule evaluation." Proceed to Step 3.
-- If any path matches: invoke the `evaluate-rules` skill with exactly those matched files as its targets. Include the report in the handoff. Proceed to Step 3 regardless of findings. Findings are for the user to act on; they do not gate the PR.
+- If any path matches: invoke the `evaluate-rules` skill with exactly those matched files as its targets. Then:
+  1. Print the complete `evaluate-rules` report in the chat, verbatim, before Step 3. Do not summarize or truncate it.
+  2. Save the same report to a file. Run `REPO_SLUG=$(basename "$(git rev-parse --show-toplevel)")` and `mkdir -p "$HOME/.ai-tpk/rule-evals/$REPO_SLUG"`, then write the report to `$HOME/.ai-tpk/rule-evals/$REPO_SLUG/$(date +%Y%m%d-%H%M%S).md`. Print the saved path.
+  3. Include the report in the handoff.
+
+  Proceed to Step 3 regardless of findings. Findings are for the user to act on; they do not gate the PR.
 
 ### Step 3 — Proceed to open-pull-request
 
 Only after all of Steps 1, 1b, 1c, 2, 2b, and 2c pass (or are legitimately skipped) may you proceed to the `open-pull-request` skill to create the pull request. Step 2d runs before this step and does not affect whether the PR opens.
+
+### Step 4 — Offer to fix rule findings (only when Step 2d reported findings)
+
+Run this only if Step 2d ran and its report contains findings. After the PR is open, ask the user once with `AskUserQuestion`:
+
+"Fix the evaluate-rules findings now in a stacked follow-up PR, or leave them for later? The saved report is at `<path>`."
+
+- **Fix now in a stacked follow-up PR:** create a new branch stacked on this PR's branch with `gh stack`, apply the fixes there, and open a separate draft PR following `open-pull-request`. Re-run `validate-before-pr` for the new branch before opening it.
+- **Leave for later:** do nothing else. The saved report remains available.
+
+Do not make any fix without approval.
 
 ## Fail-Fast Behavior
 

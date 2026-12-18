@@ -4,6 +4,10 @@ import * as os from 'node:os';
 import { parse as parseYaml } from 'yaml';
 import { c } from '../colors.js';
 import {
+  expandToolsPlaceholder,
+  updateAgentToolsPlaceholder,
+} from './agent-tools.js';
+import {
   type SpawnFn,
   type WarnFn,
   defaultSpawn,
@@ -271,50 +275,24 @@ export function updateGrafanaAllowList(
 /**
  * Returns `content` with the GRAFANA_AGENT_TOOLS_PLACEHOLDER entry on the
  * frontmatter `tools:` line replaced by one `mcp__grafana-<id>__*` entry per
- * cluster (in the given order), or removed when there are none. The line's
- * quoting style and the order of the other entries are preserved. Returns
- * `content` unchanged when it has no frontmatter, no `tools:` line, or no
- * placeholder.
+ * cluster (in the given order), or removed when there are none. See
+ * expandToolsPlaceholder for the line-handling rules.
  */
 export function expandGrafanaAgentTools(
   content: string,
   clusterIds: string[],
 ): string {
-  const frontmatter = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(content);
-  if (frontmatter === null) return content;
-
-  const toolsLine = /^tools:[ \t]*(.*)$/m.exec(frontmatter[1]!);
-  if (toolsLine === null) return content;
-
-  const rawValue = toolsLine[1]!.trim();
-  const quote = /^(["'])[\s\S]*\1$/.test(rawValue) ? rawValue[0]! : '';
-  const inner = quote === '' ? rawValue : rawValue.slice(1, -1);
-  const entries = inner
-    .split(',')
-    .map((e) => e.trim())
-    .filter((e) => e !== '');
-  if (!entries.includes(GRAFANA_AGENT_TOOLS_PLACEHOLDER)) return content;
-
-  const expanded = entries.flatMap((e) =>
-    e === GRAFANA_AGENT_TOOLS_PLACEHOLDER
-      ? clusterIds.map((id) => `mcp__grafana-${id}__*`)
-      : [e],
+  return expandToolsPlaceholder(
+    content,
+    GRAFANA_AGENT_TOOLS_PLACEHOLDER,
+    clusterIds,
+    (id) => `mcp__grafana-${id}__*`,
   );
-  const newLine = `tools: ${quote}${expanded.join(', ')}${quote}`;
-
-  // Offsets: frontmatter body starts after the opening "---\n" (4 chars).
-  const lineStart = 4 + toolsLine.index;
-  const lineEnd = lineStart + toolsLine[0].length;
-  return content.slice(0, lineStart) + newLine + content.slice(lineEnd);
 }
 
 /**
- * Applies expandGrafanaAgentTools to every installed agent in
- * ~/.claude/agents/, so agents that restrict their tools can reach the
- * per-cluster servers (Claude Code allows no wildcard in the server-name
- * segment, so `mcp__grafana-*__*` would match nothing). The agents directory
- * is re-copied from the repo on every install, so the placeholder is always
- * present to expand.
+ * Expands the Grafana placeholder in every installed agent in
+ * ~/.claude/agents/ (see updateAgentToolsPlaceholder).
  *
  * @param clusterIds - The set of successfully registered cluster ids.
  * @param homedir - Injectable for testing; defaults to os.homedir().
@@ -323,30 +301,11 @@ export function updateGrafanaAgentTools(
   clusterIds: Set<string>,
   homedir: string = os.homedir(),
 ): void {
-  const agentsDir = path.join(homedir, '.claude', 'agents');
-  let names: string[];
-  try {
-    names = fs.readdirSync(agentsDir);
-  } catch (err: unknown) {
-    if (
-      err instanceof Error &&
-      (err as NodeJS.ErrnoException).code === 'ENOENT'
-    ) {
-      return;
-    }
-    throw err;
-  }
-
-  const ids = [...clusterIds].toSorted();
-  for (const name of names.filter((n) => n.endsWith('.md')).toSorted()) {
-    const agentPath = path.join(agentsDir, name);
-    const content = fs.readFileSync(agentPath, 'utf8');
-    const updated = expandGrafanaAgentTools(content, ids);
-    if (updated !== content) {
-      fs.writeFileSync(agentPath, updated, 'utf8');
-      console.log(
-        c.green(`Expanded Grafana tools for agent '${name}' (${ids.length})`),
-      );
-    }
-  }
+  updateAgentToolsPlaceholder(
+    GRAFANA_AGENT_TOOLS_PLACEHOLDER,
+    clusterIds,
+    (id) => `mcp__grafana-${id}__*`,
+    'Grafana',
+    homedir,
+  );
 }

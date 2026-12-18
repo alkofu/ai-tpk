@@ -7,6 +7,7 @@ import {
   registerArgoCdClusters,
   removeStaleArgoCdRegistrations,
   updateArgoCdAllowList,
+  updateArgoCdAgentTools,
 } from './argocd.js';
 import {
   removeLegacyGithubRegistration,
@@ -202,12 +203,13 @@ export function installMcpServers(repoRoot: string): void {
   updateGrafanaAgentTools(grafanaIds); // expand placeholder even when empty
 
   // ArgoCD per-cluster registration sequence (read-only, one server per
-  // cluster in argocd-accounts.json). Same shape as the Grafana sequence; no
-  // agent restricts its tools to ArgoCD, so there is no `tools:` expansion.
+  // cluster in argocd-accounts.json). Same shape as the Grafana sequence,
+  // including the agent `tools:` expansion.
   removeLegacyArgoCdRegistration(); // unconditional upgrade migration
   const argoCdIds = registerArgoCdClusters(loadArgoCdClusters());
   removeStaleArgoCdRegistrations(argoCdIds); // clean even when empty
   updateArgoCdAllowList(argoCdIds); // clean even when empty
+  updateArgoCdAgentTools(argoCdIds); // expand placeholder even when empty
 
   // Slack ships as a Claude Code plugin, not as an entry in mcp-servers.json.
   // ~/.config/tpk/slack.json can point its tools at another Slack MCP server.

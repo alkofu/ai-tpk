@@ -3,6 +3,10 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { c } from '../colors.js';
 import {
+  expandToolsPlaceholder,
+  updateAgentToolsPlaceholder,
+} from './agent-tools.js';
+import {
   type SpawnFn,
   type WarnFn,
   defaultSpawn,
@@ -19,6 +23,9 @@ import {
  * the same check.
  */
 const ARGOCD_CLUSTER_ID_RE = /^[a-zA-Z0-9-]+$/;
+
+/** Placeholder in agent `tools:` lines, expanded per cluster at install time. */
+export const ARGOCD_AGENT_TOOLS_PLACEHOLDER = 'mcp__argocd__*';
 
 /**
  * Removes the legacy single-cluster 'argocd' MCP server registration, which
@@ -244,5 +251,43 @@ export function updateArgoCdAllowList(
     new Set([...clusterIds].map((id) => `mcp__argocd-${id}__*`)),
     homedir,
     warnFn,
+  );
+}
+
+/**
+ * Returns `content` with the ARGOCD_AGENT_TOOLS_PLACEHOLDER entry on the
+ * frontmatter `tools:` line replaced by one `mcp__argocd-<id>__*` entry per
+ * cluster (in the given order), or removed when there are none. See
+ * expandToolsPlaceholder for the line-handling rules.
+ */
+export function expandArgoCdAgentTools(
+  content: string,
+  clusterIds: string[],
+): string {
+  return expandToolsPlaceholder(
+    content,
+    ARGOCD_AGENT_TOOLS_PLACEHOLDER,
+    clusterIds,
+    (id) => `mcp__argocd-${id}__*`,
+  );
+}
+
+/**
+ * Expands the ArgoCD placeholder in every installed agent in
+ * ~/.claude/agents/ (see updateAgentToolsPlaceholder).
+ *
+ * @param clusterIds - The set of successfully registered cluster ids.
+ * @param homedir - Injectable for testing; defaults to os.homedir().
+ */
+export function updateArgoCdAgentTools(
+  clusterIds: Set<string>,
+  homedir: string = os.homedir(),
+): void {
+  updateAgentToolsPlaceholder(
+    ARGOCD_AGENT_TOOLS_PLACEHOLDER,
+    clusterIds,
+    (id) => `mcp__argocd-${id}__*`,
+    'ArgoCD',
+    homedir,
   );
 }

@@ -26,6 +26,36 @@ Before performing any of these actions, stop and ask: **"Repo scope (`.claude/`)
 1. **Ask first, act second.** Ask even when the request seems to imply a scope. Never assume it; fixing a misplaced artifact takes much longer than the question.
 2. **Show the concrete paths.** Include the directory paths in the question so the user can confirm without remembering the mapping.
 
+## Execution Mode Clarification (Mandatory)
+
+Work here targets DM mode, default Claude mode, or both. You MUST ask the user which mode a change targets before starting it. The answer sets what the change may touch, so it does not break or confuse the other mode. The modes are:
+
+| Mode | What it is | Examples |
+|------|------------|----------|
+| **DM mode** | A session run by the `dungeonmaster` agent, which delegates to subagents (Askmaw, Pathfinder, Bitsmith, and others; Ruinor and the specialists also run under `/wayblade`) | `claude/agents/dungeonmaster.md`, `claude/references/dm-*.md`, `/feature`, `/bug` |
+| **Default Claude mode** | A Claude Code session not run by the `dungeonmaster` agent, including `/wayblade` | `/implement-issue`, `/wayblade` |
+| **Both** | The artifact is loaded or run in either mode | `commit-message-guide`, `open-pull-request`, `claude/references/bash-style.md` |
+
+### When to ask
+
+Before performing any of these actions, stop and ask: **"DM mode, default Claude mode, or both?"**
+
+- Creating or modifying an **agent**, **skill**, **command**, or **reference**
+- Creating or modifying a **hook**, because some hooks act on subagent activity, which is routine in DM mode and limited to Ruinor and requested specialists under `/wayblade` (for example `talekeeper-enrich.sh`)
+- Creating or modifying a **flow**: a change to the order of steps, the gates between them, or which agent handles what (for example in `dm-*.md` references or `claude/skills/wayblade/SKILL.md`). Wording and typo edits do not count.
+
+Settings and CLAUDE.md files do not need this question, because they apply to every session regardless of mode.
+
+### Rules
+
+1. **Follow Scope Clarification rule 1.** A mode mismatch breaks artifacts: `/implement-issue` stops in DM mode, and DM-only gates have no effect in default Claude mode.
+2. **Ask together with the scope question.** When the Scope Clarification question also applies, ask both in one message so the user answers once.
+3. **Keep a DM-only change out of default-mode artifacts.** Do not add DM concepts (delegation to Askmaw, Pathfinder, or Bitsmith, DM phases, plan files under `~/.ai-tpk/plans/`) to a command, skill, or reference that runs in default Claude mode. Those agents are not part of that flow, so the text misleads the session.
+4. **Keep a default-mode-only change out of DM flows.** Do not edit `claude/agents/dungeonmaster.md` or `claude/references/dm-*.md` for it, and do not change their behavior.
+5. **Write a both-modes change in mode-neutral terms.** Name no DM-only agent or phase in it. When it must differ by mode, say so explicitly in the text.
+6. **Find the mode of an existing artifact before editing it.** Check which agents, commands, and skills load it (`grep` for its name), and tell the user the result.
+7. **Stop when a change would break a mode the artifact serves.** Ask the user how to proceed. `/wayblade` runs in default Claude mode and invokes several skills (see `claude/skills/wayblade/SKILL.md`), so changing one of them changes Wayblade.
+
 ## Repository Design Intent (Mandatory Context)
 
 This repository is a **clone → run → forget** tool.

@@ -19,8 +19,9 @@ trap 'rm -rf -- "$FAKE_HOME"' EXIT
 PASS=0
 FAIL=0
 
+# Prints the systemMessage the hook emits, or nothing when it emits none.
 run_hook() {
-  printf '{}' | HOME="$FAKE_HOME" bash "$HOOK" 2>/dev/null || true
+  printf '{}' | HOME="$FAKE_HOME" bash "$HOOK" 2>/dev/null | jq -r '.systemMessage // empty' || true
 }
 
 assert_eq() {
@@ -33,38 +34,71 @@ assert_eq() {
   fi
 }
 
+# Writes an observation with a filename that matches the review-observations pattern.
 write_observation() {
-  local slug=$1 skill=$2
+  local n=$1 skill=$2
   mkdir -p "$FAKE_HOME/.ai-tpk/observations"
   printf -- '---\ntimestamp: 2026-12-18T00:00:00Z\ntrigger: test\naffected_skill: %s\nwhat_happened: test\nproposed_fix: test\n---\n' "$skill" \
-    >"$FAKE_HOME/.ai-tpk/observations/$slug.md"
+    >"$FAKE_HOME/.ai-tpk/observations/2026-12-18-000000-$n-obs-$n.md"
 }
 
+reset_home() {
+  rm -rf -- "$FAKE_HOME/.ai-tpk"
+}
+
+MSG_SUFFIX=' Run /review-observations to review them.'
+
 # Test 1: no observations and no lessons -> no output.
-OUT=$(run_hook)
-assert_eq "no pending items prints nothing" "" "$OUT"
+reset_home
+assert_eq "no pending items emits nothing" "" "$(run_hook)"
 
 # Test 2: two observations for one skill -> counts only, no issue threshold.
-write_observation obs-a alpha
-write_observation obs-b alpha
-OUT=$(run_hook)
+write_observation 1 alpha
+write_observation 2 alpha
 assert_eq "two observations print counts without threshold" \
-  "[ai-tpk] 2 pending observation(s), 0 open lesson(s). Run /review-observations to review them." "$OUT"
+  "[ai-tpk] 2 pending observation(s), 0 open lesson(s).${MSG_SUFFIX}" "$(run_hook)"
 
 # Test 3: a third observation for the same skill reaches the threshold.
-write_observation obs-c alpha
-OUT=$(run_hook)
+write_observation 3 alpha
 assert_eq "three observations for one skill flag the issue threshold" \
-  "[ai-tpk] 3 pending observation(s), 0 open lesson(s). 1 skill(s) reached the 3-occurrence threshold for a GitHub issue. Run /review-observations to review them." "$OUT"
+  "[ai-tpk] 3 pending observation(s), 0 open lesson(s). 1 skill(s) reached the 3-occurrence threshold for a GitHub issue.${MSG_SUFFIX}" \
+  "$(run_hook)"
 
-# Test 4: lessons count toward the nudge.
-rm -rf -- "$FAKE_HOME/.ai-tpk/observations"
+# Test 4: three observations under the general group ("none") do not flag the threshold.
+reset_home
+write_observation 1 none
+write_observation 2 none
+write_observation 3 none
+assert_eq "general (none) observations never flag the threshold" \
+  "[ai-tpk] 3 pending observation(s), 0 open lesson(s).${MSG_SUFFIX}" "$(run_hook)"
+
+# Test 5: files whose names do not match the pattern, and files in archive/, are not counted.
+reset_home
+write_observation 1 alpha
+printf -- '---\naffected_skill: alpha\n---\n' >"$FAKE_HOME/.ai-tpk/observations/issue-body.md"
+mkdir -p "$FAKE_HOME/.ai-tpk/observations/archive"
+printf -- '---\naffected_skill: alpha\n---\n' >"$FAKE_HOME/.ai-tpk/observations/archive/2026-12-18-000000-9-old.md"
+assert_eq "non-matching filenames and archive/ are not counted" \
+  "[ai-tpk] 1 pending observation(s), 0 open lesson(s).${MSG_SUFFIX}" "$(run_hook)"
+
+# Test 6: lessons count only when open, and a lesson present in both files counts once.
+reset_home
 mkdir -p "$FAKE_HOME/.ai-tpk/lessons"
-printf '{"lesson_id":"a"}\n{"lesson_id":"b"}\n' >"$FAKE_HOME/.ai-tpk/lessons/recurring.jsonl"
-printf '{"lesson_id":"c"}\n' >"$FAKE_HOME/.ai-tpk/lessons/candidates.jsonl"
-OUT=$(run_hook)
-assert_eq "lessons alone print the lesson count" \
-  "[ai-tpk] 0 pending observation(s), 3 open lesson(s). Run /review-observations to review them." "$OUT"
+printf '%s\n' \
+  '{"lesson_id":"EVW-1","status":"open"}' \
+  '{"lesson_id":"EVW-2","status":"applied"}' \
+  '{"lesson_id":"EVW-3","status":"rejected"}' >"$FAKE_HOME/.ai-tpk/lessons/recurring.jsonl"
+printf '%s\n' \
+  '{"lesson_id":"EVW-1","status":"open"}' \
+  '{"lesson_id":"EVW-4","status":"open"}' >"$FAKE_HOME/.ai-tpk/lessons/candidates.jsonl"
+assert_eq "closed lessons are skipped and duplicates count once" \
+  "[ai-tpk] 0 pending observation(s), 2 open lesson(s).${MSG_SUFFIX}" "$(run_hook)"
+
+# Test 7: only closed lessons leaves nothing to say.
+reset_home
+mkdir -p "$FAKE_HOME/.ai-tpk/lessons"
+printf '%s\n' '{"lesson_id":"EVW-2","status":"applied"}' >"$FAKE_HOME/.ai-tpk/lessons/recurring.jsonl"
+assert_eq "only applied lessons emit nothing" "" "$(run_hook)"
 
 printf 'session-start nudge tests: %d passed, %d failed\n' "$PASS" "$FAIL"
 if [[ "$FAIL" -ne 0 ]]; then

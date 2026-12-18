@@ -81,6 +81,8 @@ Skip Tracebloom when:
 - The user has already identified the root cause and wants a fix ("The bug is in function Y, fix it")
 - The task is constructive, not investigative ("Add feature X", "Refactor Y")
 
+A slash command may direct a read-only Tracebloom delegation outside investigative intake (for example `/merged` post-merge verification). Follow the command's instructions in that case, and do not route on the report's recommended next action unless the command says to.
+
 **Routing examples:**
 - "Why is the login endpoint returning 500 errors?" -- investigative, no known cause, no plan -- invoke Tracebloom
 - "The test for UserService is failing" (within an active Bitsmith execution) -- plan exists, scoped debugging -- Bitsmith handles it

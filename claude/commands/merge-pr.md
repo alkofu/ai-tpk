@@ -68,7 +68,7 @@ A stacked PR can only merge together with every unmerged PR below it. `gh stack 
 
 **S6 — Clean up, or leave the rest of the stack in place.**
 
-- If `<above>` is **empty** (the whole stack merged): record `MERGED_PR_NUMBER` (`<pr-number>`), `MERGED_PR_TITLE`, and `MERGE_METHOD: squash` as in Step 6, then execute `/merged`. Afterwards tell the user: "Local branches of the lower stack PRs may remain; run `/clean-the-desk` to remove them."
+- If `<above>` is **empty** (the whole stack merged): record `MERGED_PR_NUMBER` (`<pr-number>`), `MERGED_PR_NUMBERS` (the PR numbers of every entry in `<range>`, bottom first, comma-separated), `MERGED_PR_TITLE`, and `MERGE_METHOD: squash` as in Step 6, then execute `/merged`. Afterwards tell the user: "Local branches of the lower stack PRs may remain; run `/clean-the-desk` to remove them."
 - If `<above>` is **not empty**: do **not** run `/merged` — the worktree still holds the open branches above. Print: "Merged up to #`<pr-number>`. `<m>` PRs remain open above it and now need rebasing onto main: run `/sync-pr` from any of their branches." Stop.
 
 ## Step 3 — Check sync status and sync if needed
@@ -167,6 +167,8 @@ values in session memory so that `/merged` can populate Template D's conditional
 - `MERGED_PR_NUMBER` — the PR number from Step 2
 - `MERGED_PR_TITLE` — the PR title from Step 2
 - `MERGE_METHOD: squash`
+
+The stacked flow also records `MERGED_PR_NUMBERS` (see S6). The unstacked path does not set it; consumers treat its absence as the single `MERGED_PR_NUMBER`.
 
 When `/merged` runs, it checks for `MERGED_PR_NUMBER` in session memory. If present, it
 includes the `PR` and `Merge method` lines in Template D using these values. If absent

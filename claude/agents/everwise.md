@@ -225,7 +225,7 @@ Every lesson written to `~/.ai-tpk/lessons/` must conform to this schema:
   "tradeoffs": "string — risks or downsides of the proposed change",
   "confidence": 0.0,
   "evaluation_plan": "string — how to test this recommendation and what constitutes success",
-  "status": "open | applied | confirmed | rejected",
+  "status": "open | applied | confirmed | rejected | dismissed",
   "transcript_evidence": [
     {
       "agent_id": "string -- the agent whose transcript was read",
@@ -248,6 +248,7 @@ The `lines_read` field exists for reproducibility — a future Everwise invocati
 - `applied` — Change was applied to agent config; evaluation in progress
 - `confirmed` — Evaluation confirmed improvement; lesson is a candidate for `validated`
 - `rejected` — Change was applied but did not help; lesson is archived
+- `dismissed` — The user reviewed the change and declined it without applying it; lesson is archived
 
 ## Output Rules
 

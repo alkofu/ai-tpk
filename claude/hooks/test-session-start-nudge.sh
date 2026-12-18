@@ -20,8 +20,18 @@ PASS=0
 FAIL=0
 
 # Prints the systemMessage the hook emits, or nothing when it emits none.
+# Arguments: $1 - optional SessionStart payload (default '{}')
 run_hook() {
-  printf '{}' | HOME="$FAKE_HOME" bash "$HOOK" 2>/dev/null | jq -r '.systemMessage // empty' || true
+  local payload='{}'
+  if [[ $# -gt 0 ]]; then
+    payload=$1
+  fi
+  printf '%s' "$payload" | HOME="$FAKE_HOME" bash "$HOOK" 2>/dev/null | jq -r '.systemMessage // empty' || true
+}
+
+# Prints the hook's raw stdout.
+run_hook_raw() {
+  printf '{}' | HOME="$FAKE_HOME" bash "$HOOK" 2>/dev/null || true
 }
 
 assert_eq() {
@@ -99,6 +109,35 @@ reset_home
 mkdir -p "$FAKE_HOME/.ai-tpk/lessons"
 printf '%s\n' '{"lesson_id":"EVW-2","status":"applied"}' >"$FAKE_HOME/.ai-tpk/lessons/recurring.jsonl"
 assert_eq "only applied lessons emit nothing" "" "$(run_hook)"
+
+# Test 8: a malformed line is skipped instead of hiding every lesson.
+reset_home
+mkdir -p "$FAKE_HOME/.ai-tpk/lessons"
+printf '%s\n' \
+  '{"lesson_id":"EVW-1","status":"open"}' \
+  'garbage' \
+  '42' \
+  '{"lesson_id":"EVW-2","status":"open"}' >"$FAKE_HOME/.ai-tpk/lessons/candidates.jsonl"
+assert_eq "malformed lines are skipped" \
+  "[ai-tpk] 0 pending observation(s), 2 open lesson(s).${MSG_SUFFIX}" "$(run_hook)"
+
+# Test 9: a lesson closed in one file and open in the other is not open.
+reset_home
+mkdir -p "$FAKE_HOME/.ai-tpk/lessons"
+printf '%s\n' '{"lesson_id":"EVW-1","status":"confirmed"}' >"$FAKE_HOME/.ai-tpk/lessons/recurring.jsonl"
+printf '%s\n' \
+  '{"lesson_id":"EVW-1","status":"open"}' \
+  '{"lesson_id":"EVW-2","status":"open"}' >"$FAKE_HOME/.ai-tpk/lessons/candidates.jsonl"
+assert_eq "a lesson closed in any file is not counted" \
+  "[ai-tpk] 0 pending observation(s), 1 open lesson(s).${MSG_SUFFIX}" "$(run_hook)"
+
+# Test 10: the nudge is one line of JSON.
+assert_eq "output is a single JSON line" "1" "$(run_hook_raw | wc -l | tr -d ' ')"
+
+# Test 11: no nudge after a compaction; other sources still get it.
+assert_eq "compact source emits nothing" "" "$(run_hook '{"source":"compact"}')"
+assert_eq "resume source still emits the nudge" \
+  "[ai-tpk] 0 pending observation(s), 1 open lesson(s).${MSG_SUFFIX}" "$(run_hook '{"source":"resume"}')"
 
 printf 'session-start nudge tests: %d passed, %d failed\n' "$PASS" "$FAIL"
 if [[ "$FAIL" -ne 0 ]]; then

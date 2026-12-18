@@ -60,7 +60,7 @@ _tab_rename_set_title() {
     printf '\033]0;%s\007' "$TITLE" >/dev/tty 2>/dev/null
   elif [ "$TERMINAL" = "cmux" ]; then
     if command -v cmux >/dev/null 2>&1; then
-      if ! cmux rename-workspace "$TITLE" 2>/dev/null; then
+      if ! cmux rename-workspace "$TITLE" >/dev/null 2>&1; then
         printf 'tab-rename: cmux rename-workspace failed — workspace name may not have changed\n' >&2
       fi
     else

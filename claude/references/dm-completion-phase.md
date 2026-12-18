@@ -7,7 +7,7 @@ The Dungeon Master (`~/.claude/agents/dungeonmaster.md`) reads this file when Ph
     **5a — Reservations logging:**
     This step is mandatory whenever any reviewer has issued ACCEPT-WITH-RESERVATIONS during the session; the session must not proceed to step 5d until reservations are logged. After Phase 4 is complete, extract the reservations from the review findings and include them in your completion summary. Then delegate to Bitsmith to write them to a per-plan file:
 
-    - **If Pathfinder was invoked this session:** derive the open-questions filename from the plan file stem. For example, `~/.ai-tpk/plans/{REPO_SLUG}/20260401-143022-oauth-login.md` → `~/.ai-tpk/plans/{REPO_SLUG}/20260401-143022-oauth-login-open-questions.md`. No worktree prefix is needed — plan files are now at a fixed user-scoped path.
+    - **If Pathfinder was invoked this session:** derive the open-questions filename from the plan file stem. For example, `~/.ai-tpk/plans/{REPO_SLUG}/20260401-143022-oauth-login.md` → `~/.ai-tpk/plans/{REPO_SLUG}/20260401-143022-oauth-login-open-questions.md`. No worktree prefix is needed; plan files live at a fixed user-scoped path.
     - **If Pathfinder was NOT invoked this session:** use `~/.ai-tpk/plans/{REPO_SLUG}/{SESSION_TS}-{SESSION_SLUG}-open-questions.md` (e.g., `~/.ai-tpk/plans/{REPO_SLUG}/20260401-143022-rename-env-var-open-questions.md`). No worktree prefix is needed.
 
     **Delegation note:** When delegating this write to Bitsmith while a worktree is active, include in the delegation prompt: "The target path `~/.ai-tpk/plans/...` is a user-scoped artifact directory outside `WORKING_DIRECTORY`. This is an authorized exception to the Path Mismatch Guard per scenario 1b in Bitsmith's definition."
@@ -27,7 +27,7 @@ The Dungeon Master (`~/.claude/agents/dungeonmaster.md`) reads this file when Ph
     **5b — Documentation update:**
     **Note:** On post-Resolution-Gate re-invocations triggered from step 5c, skip this re-check and go directly to Branch 3 (see step 5c). The following frontmatter re-check applies only to the initial Phase 5b entry during normal session flow. **Determine the Phase 5b branch** as follows. First check whether Pathfinder was invoked this session (Branch 1 below). If Pathfinder was invoked, re-run the same read-only helper script used in Phase 3 (`bash ~/.claude/scripts/plan-type.sh {PLAN_FILE_PATH}`) and dispatch on the stdout token. Capture the script's stderr so it can be quoted in any warning log. Then:
 
-    - **Branch 1 — Skip Quill (no planning session):** If Pathfinder was NOT invoked during this session, skip Quill entirely (unchanged from prior behaviour). The helper script is not invoked in this branch.
+    - **Branch 1 — Skip Quill (no planning session):** If Pathfinder was NOT invoked during this session, skip Quill entirely. The helper script is not invoked in this branch.
     - **Branch 2 — Skip Quill (already ran in Phase 3):** If Pathfinder was invoked AND the helper script's stdout token is `quill` (documentation-primary plan, Phase 3 was Quill), skip the Phase 5b Quill invocation. Quill already produced the documentation as the primary writer in Phase 3; a meta-update would be redundant. Log: `"Phase 5b: Quill skipped — already invoked as Phase 3 primary writer for documentation-primary plan."`
     - **Branch 3 — Invoke Quill (standard meta-update):** If Pathfinder was invoked AND the helper script's stdout token is `bitsmith` or `error`, invoke Quill with the following three context items. The `error` token is treated the same as `bitsmith` for routing purposes — route to Branch 3 with a logged warning: `"Phase 5b: Quill invoked despite frontmatter check warning (<stderr-diagnostic>)."` Substitute the script's stderr line for `<stderr-diagnostic>` so the underlying cause is recorded.
       - (a) plan file path (e.g., `~/.ai-tpk/plans/{REPO_SLUG}/{SESSION_TS}-{SESSION_SLUG}.md`)
@@ -81,10 +81,10 @@ The Dungeon Master (`~/.claude/agents/dungeonmaster.md`) reads this file when Ph
 
     Handle the script's stdout token as follows:
     - `pushed` → proceed to step 5e (Completion Summary).
-    - `needs-push` → delegate a brief remediation task to Bitsmith. The remediation delegation prompt MUST explicitly identify the likely source of the uncommitted/unpushed changes based on which sub-phase of Phase 5 just completed:
-      - If Phase 5b (Quill documentation update) ran in this session, the prompt MUST state "changes produced by Quill in Phase 5b" so Bitsmith authors a documentation-scoped commit message (e.g., `docs: update ...`).
-      - If Phase 5c (Resolution Gate auto-fix) produced changes, the prompt MUST state "changes produced by the Phase 5c Resolution Gate auto-fix."
-      - Otherwise (rare — indicates Bitsmith's own commit-and-push completion check was missed), the prompt MUST state "uncommitted or unpushed changes left after Bitsmith's completion."
+    - `needs-push` → delegate a brief remediation task to Bitsmith. The remediation delegation prompt must explicitly identify the likely source of the uncommitted/unpushed changes based on which sub-phase of Phase 5 just completed:
+      - If Phase 5b (Quill documentation update) ran in this session, the prompt must state "changes produced by Quill in Phase 5b" so Bitsmith authors a documentation-scoped commit message (e.g., `docs: update ...`).
+      - If Phase 5c (Resolution Gate auto-fix) produced changes, the prompt must state "changes produced by the Phase 5c Resolution Gate auto-fix."
+      - Otherwise (rare — indicates Bitsmith's own commit-and-push completion check was missed), the prompt must state "uncommitted or unpushed changes left after Bitsmith's completion."
       - In all cases, Bitsmith must commit via the `commit-message-guide` skill and push via `git push --force-with-lease --set-upstream origin HEAD`, then DM re-runs the gate.
     - `error` → halt, surface the stderr diagnostic to the user, and do not proceed to step 5e (Completion Summary).
 
@@ -108,7 +108,7 @@ The Dungeon Master (`~/.claude/agents/dungeonmaster.md`) reads this file when Ph
     **5e.1 — PR description refresh (conditional):**
     This step fires only after step 5e (Completion summary) has been emitted, and only when the current session has an active worktree. It is intentionally placed after 5e (outside the Resolution Gate's loop in 5c) so it does not re-fire during auto-fix cycles.
 
-    **Sidecar read.** Derive `WORKTREE_SLUG` from `basename "$WORKTREE_PATH"` and read the file at `$HOME/.ai-tpk/session-context/by-worktree/${WORKTREE_SLUG}.json`. DM may run this read directly via the Bash tool (the read is read-only and within DM's permitted scope per the delegation policy above). Use the following one-line `jq` invocation that returns the `PR_NUM` value or empty string if absent: `jq -r '.PR_NUM // empty' "$SIDECAR"`. If the file does not exist, treat as absent.
+    **Sidecar read.** Derive `WORKTREE_SLUG` from `basename "$WORKTREE_PATH"` and read the file at `$HOME/.ai-tpk/session-context/by-worktree/${WORKTREE_SLUG}.json`. DM may run this read directly via the Bash tool (the read is read-only and as one of the `jq` sidecar reads the DM may run directly). Use the following one-line `jq` invocation that returns the `PR_NUM` value or empty string if absent: `jq -r '.PR_NUM // empty' "$SIDECAR"`. If the file does not exist, treat as absent.
 
     **Skip path.** If `PR_NUM` is absent (sidecar missing, key not set, or value empty/null), skip silently. PR not yet opened — `/open-pr` will handle the description at creation time.
 

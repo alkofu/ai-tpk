@@ -14,8 +14,6 @@ These three fields appear at the end of Templates A, B, and C. Reproduce them ve
 **Next action:** {contextual directed-prompt suggestion, e.g., "Open a PR now? Reply /open-pr to proceed." or "Merge now? Reply /merge-pr to proceed."}
 ```
 
-**Note on Template D:** Templates A–C reuse the Common Fields block verbatim. Template D uses a specialized subset (Token usage only) due to its post-cleanup context where the Worktree has already been removed and Next action is not applicable. The Worktree field is replaced by the more specific "Worktree removed" field in Template D.
-
 ---
 
 ## Template A — Constructive (`/feature`)

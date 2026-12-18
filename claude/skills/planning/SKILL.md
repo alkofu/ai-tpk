@@ -1,7 +1,7 @@
 ---
 name: planning
 description: >
-  Methodology for turning a clear task into an actionable, verifiable work plan before implementation: start from a `clarify` Task Brief (or an already-clear request), research the codebase, ask the user only when there is a real fork between implementation approaches, write 3-6 atomic steps with behavioral acceptance criteria, run a pre-submission checklist, and ask for plan approval only when the work is complex. Use when a task is multi-step, cross-cutting, or risky enough that a plan should exist before coding — in a plain session (including plan mode), inside the `wayblade` delivery flow, or as the methodology preloaded into the Pathfinder agent.
+  Methodology for turning a clear task into a verifiable work plan before implementation: research the codebase, ask the user only on a real fork between approaches, write 3-6 atomic steps with behavioral acceptance criteria, run a pre-submission checklist, and ask for approval only when the work is complex. Use when the user says "plan this", "make a plan" or "how should we implement this", or when a task is multi-step, cross-cutting, or risky enough to need a plan before coding — in a plain session (including plan mode), inside the `wayblade` flow, or preloaded into the Pathfinder agent.
 ---
 
 # Planning

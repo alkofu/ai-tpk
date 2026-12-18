@@ -11,6 +11,11 @@ found). Follow every step below in order. All Bash commands must follow
 below. When DM is orchestrating, delegate them to Bitsmith per the DM delegation policy.
 Otherwise, execute them directly, one command per Bash call.
 
+Step 6b (post-merge verification) is read-only until the user approves a write. When DM is
+orchestrating, DM runs its `gh` reads and asks its question itself, delegates read-only checks
+to Tracebloom, and delegates approved writes to Bitsmith. In a plain session, the session does
+all of it itself.
+
 ## Step 0 — Check session context
 
 Before running any discovery logic, check whether `WORKTREE_PATH` and `WORKTREE_BRANCH` are
@@ -91,7 +96,7 @@ Before any destructive operations, change the working directory to `<main-path>`
 Step 1). This is critical: if the current shell is inside `<worktree-path>`, removing that
 worktree will destroy the cwd and cause all subsequent commands to fail.
 
-All remaining steps (3 through 6) must execute with `<main-path>` as the working directory.
+All remaining steps (3 through 6b) must execute with `<main-path>` as the working directory.
 
 ## Step 3 — Remove the worktree [write operation — delegate to Bitsmith when DM is orchestrating]
 
@@ -159,6 +164,75 @@ mention or touch any files that do not match `{SESSION_TS}-*`.
 Store the list of deleted file names for use in Step 7's summary.
 
 (When DM is orchestrating, file deletions must be delegated to Bitsmith.)
+
+## Step 6b — Post-merge verification
+
+Runs after the cleanup, so a slow verification never holds up worktree removal. It is silent
+when no merged PR has a `## Post-merge verification` section.
+
+**Find the merged PRs.** Use `MERGED_PR_NUMBERS` from session context when present (bottom
+first), else `MERGED_PR_NUMBER`. For each number, run
+`gh pr view <n> --json number,title,body,mergeCommit` (one Bash call per PR). With neither in
+session context and `<branch>` not `(detached HEAD)`, run
+`gh pr list --head <branch> --state merged --limit 1 --json number,title,body,mergeCommit`.
+Otherwise skip this step silently. On a lookup failure, print one warning line and skip.
+
+**Extract the section.** From the `## Post-merge verification` heading line up to the next level-2
+heading (a line starting with two `#` characters and a space), the first closing-keyword line (`Close`, `Closes`, `Closed`, `Fix`,
+`Fixes`, `Fixed`, `Resolve`, `Resolves`, or `Resolved` followed by `#N`), or the end of the
+body. The section has a `Ready when:` line and item bullets of the form
+`- <what> — <where: environment and tool> — expect <result>`. A section without item bullets
+counts as absent. When no PR has a section, proceed to Step 7 with no output.
+
+**Ask, once per PR that has a section, bottom first.** Show the PR number, title, `Ready when:`
+line, and items, then ask: list / run / skip. In a plain session ask inline; when DM is
+orchestrating use `AskUserQuestion`. An item is runnable when it is not marked `(write)` and
+names both an environment and a tool. Recommend **run** when at least one item is runnable,
+otherwise **list**.
+
+- **list:** print the items as a checklist for the user. Make no tool calls.
+- **skip:** print nothing further for that PR.
+- **run:** follow the readiness check and the run rules below.
+
+**Readiness.** `Ready when: immediately on merge` means ready. Otherwise check the signal once,
+read-only, using `mergeCommit.oid` where the signal refers to the merge commit. When it is not
+met, ask: wait (check again when the user replies), defer (print the items as a list), or run
+anyway. When the line is missing, or the signal cannot be checked with the available tools, ask
+whether the change is live: yes or defer.
+
+**Run rules (both modes).**
+
+- MCP tools first, with the environment passed explicitly on every call (`context`,
+  `profile_name` and `region`, project, or the per-environment server). Use the CLI only when
+  MCP is unavailable or fails, and then pass the environment on the command line. Never rely on
+  a current or default context. Use the read-only server, profile, or flag when two exist.
+- An item that names no environment is not run; report it as `manual`. An item whose named tool
+  is unavailable is also `manual`, not `fail`.
+- A `(write)` item never runs without approval: show the target, the exact change, and its
+  effect, and wait. An approval covers only that action.
+- Report per item: `pass` (observed matches expected), `fail` (expected versus observed), or
+  `manual` (with the reason). Do not retry, fix, or file issues on a failure; suggest `/bug` for
+  investigation. A failure never aborts `/merged`.
+
+**Run — plain session.** The session performs the readiness check and the items itself, with
+no delegation.
+
+**Run — DM orchestrating.** DM makes no MCP calls itself.
+
+- Delegate the readiness check and every runnable item to Tracebloom in one delegation. Include
+  a Worktree Context Block with `WORKING_DIRECTORY: <main-path>` and
+  `WORKTREE_BRANCH: (none — post-merge verification)`, the PR number, the merge commit SHA, the
+  `Ready when:` line, and the items. Instruct Tracebloom to check readiness first and halt with
+  "not live" when the signal is not met, otherwise to run each item as a test and record one
+  Evidence entry per item.
+- When Tracebloom reports "not live", ask wait / defer / run anyway; wait re-delegates.
+- Map each Evidence entry to `pass`, `fail`, or `manual`. Do not route on Tracebloom's
+  "Recommended next action": no Pathfinder or Bitsmith fix pipeline starts.
+- For `(write)` items, DM shows the target, exact change, and effect and asks for approval per
+  action. Delegate approved CLI writes to Bitsmith with the environment passed explicitly. List
+  writes that need an MCP tool as `manual`.
+
+Print the per-item results for each PR inline.
 
 ## Step 7 — Report final summary
 

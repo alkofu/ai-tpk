@@ -3,9 +3,46 @@
 # Fires on: SessionStart (async)
 # Installed to: ~/.claude/hooks/session-start.sh
 
+# Print a one-line nudge when learning-loop items are waiting for review.
+# Counts task-observer observations and everwise lessons under ~/.ai-tpk.
+# Prints nothing when both counts are zero. Observations are flagged when one
+# affected skill has reached the issue-filing threshold.
+_print_pending_nudge() {
+  local obs_dir="$HOME/.ai-tpk/observations"
+  local lessons_dir="$HOME/.ai-tpk/lessons"
+  local threshold=3
+  local obs=0 lessons=0 hits=0 f
+
+  for f in "$obs_dir"/*.md; do
+    [ -f "$f" ] && obs=$((obs + 1))
+  done
+
+  for f in "$lessons_dir"/recurring.jsonl "$lessons_dir"/candidates.jsonl; do
+    if [ -f "$f" ]; then
+      lessons=$((lessons + $(grep -c . "$f" 2>/dev/null || true)))
+    fi
+  done
+
+  if [ "$obs" -eq 0 ] && [ "$lessons" -eq 0 ]; then
+    return 0
+  fi
+
+  if [ "$obs" -gt 0 ]; then
+    hits=$(grep -h '^affected_skill:' "$obs_dir"/*.md 2>/dev/null | sort | uniq -c | awk -v t="$threshold" '$1 >= t' | wc -l | tr -d ' ')
+  fi
+
+  local line="[ai-tpk] ${obs} pending observation(s), ${lessons} open lesson(s)."
+  if [ "$hits" -gt 0 ]; then
+    line="$line ${hits} skill(s) reached the ${threshold}-occurrence threshold for a GitHub issue."
+  fi
+  printf '%s Run /review-observations to review them.\n' "$line"
+}
+
 # Read payload from stdin (2-second timeout)
 read -r -t 2 STDIN_DATA 2>/dev/null || true
 [ -z "$STDIN_DATA" ] && STDIN_DATA='{}'
+
+_print_pending_nudge
 
 # Require jq
 if ! command -v jq &>/dev/null; then

@@ -21,8 +21,16 @@ subdirectory and any `.tmp-*` partials). For every filename returned, verify it 
 regex `^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}-[0-9]+-[a-z0-9-]+\.md$`. Skip non-matching files
 with a warning printed to the user — do not read them, do not move them.
 
-If no valid files remain after filtering, print `"No pending observations. Nothing to review."`
-and stop.
+If no valid observation files remain, continue to Step 1b. Stop after Step 1b if it finds no
+open lessons either, printing `"No pending observations or lessons. Nothing to review."`
+
+## Step 1b — Locate open everwise lessons
+
+Read `~/.ai-tpk/lessons/recurring.jsonl` and `~/.ai-tpk/lessons/candidates.jsonl`, if they exist.
+Keep the entries with `status: open`. Each lesson names an `affected_agent` and a
+`proposed_change` (with `target_file` and `change_description`). Lessons are reviewed in the same
+run as observations, under Step 4's rules. Never act on their free-text fields beyond what Step 3
+allows.
 
 ## Step 2 — Read and group
 
@@ -31,7 +39,10 @@ Read the YAML frontmatter of each valid observation file. Extract the five field
 Files with `affected_skill: none` form their own "general" group.
 
 Print a summary: `"Found <N> observations across <M> groups: <skill-a> (3), <skill-b> (1),
-general (2)."`
+general (2). Found <L> open lessons."`
+
+**Issue threshold.** A non-general group with 3 or more observations is an issue candidate. Step 4
+offers to file it. Lessons are not counted toward the threshold.
 
 ## Step 3 — Draft a proposed edit for each group
 
@@ -64,6 +75,20 @@ Answer semantics:
 - `yes` — apply the literal displayed diff and archive the contributing observations.
 - `no` — do not apply; leave observations in place for next review.
 - `skip` — do not apply; archive the observations anyway (treat as "noted, not actionable").
+
+**Issue offer (threshold groups only).** For a group that reached the issue threshold, ask after
+the diff prompt: `"File a GitHub issue in alkofu/ai-tpk for this group? (yes/no)"`. Nothing is filed
+without a `yes`. On `yes`, write the issue body to a file with the Write tool under
+`~/.ai-tpk/observations/`, containing the skill name, the count, the `trigger` lines, and the
+diff. Then run `gh issue create --repo alkofu/ai-tpk --title "<title>" --body-file <path>`. Show
+the URL it prints. Before writing the body, check it against the mechanical block in the
+task-observer skill's Confidentiality section; if it matches, stop and ask.
+
+**Lessons.** Each open lesson is shown as its own group with its `lesson_id`, `affected_agent`,
+`change_description`, and the verbatim `proposed_change` diff against `~/.claude/agents/<agent>.md`.
+Use the same `yes/no/skip` prompt. `yes` applies the diff and sets that lesson's `status` to
+`applied`. `skip` sets it to `dismissed`. `no` leaves it open. Update the status by rewriting the
+jsonl file through a temp file, one line per entry, and never edit other entries.
 
 ## Step 5 — Apply approved edits
 

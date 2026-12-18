@@ -99,6 +99,13 @@ Objectives:
 
 - {Measurable outcome}
 - {Test that must pass}
+
+## Post-merge verification
+<!-- Only when the change affects something running; otherwise omit this section -->
+
+Ready when: {observable signal that the change is live, or "immediately on merge"}
+
+- {what to check} — {where: environment and tool} — expect {observable result}
 ```
 
 Good step:
@@ -119,6 +126,24 @@ Bad step (too vague):
 - **Acceptance:** Registration works
 ```
 
+### Post-merge verification block
+
+Include the block only when the change affects something running: a deploy, a migration, a feature flag, an alert rule, or a dashboard. Omit it otherwise; never leave it empty or write "N/A".
+
+- Every item states what to check, where (the environment and the tool, both named explicitly), and the observable result to expect, so an agent can run it without guessing.
+- Items are read-only checks. An item that changes a live system starts with `(write)`.
+- `Ready when:` is required and says how to tell the change is live, so verification does not run before the rollout finishes. `immediately on merge` is a valid value when nothing needs to roll out.
+- The block is copied into the pull request description's section of the same name.
+
+```markdown
+## Post-merge verification
+
+Ready when: the `orders-api` rollout in context `staging-cluster` reports all replicas updated
+
+- Rollout finished — Kubernetes MCP `kubectl_get` on deployment `orders-api`, context `staging-cluster` — expect `updatedReplicas` equals `replicas`
+- Error rate is flat — Prometheus query on the `staging` Grafana server for the `orders-api` 5xx ratio over 15 minutes — expect below 1%
+```
+
 ## 5. Pre-submission checklist
 
 Before presenting the final plan, check each item and fix the plan if any fails:
@@ -133,6 +158,7 @@ Before presenting the final plan, check each item and fix the plan if any fails:
 8. **Ambiguity test** — a careful implementer could not reasonably make a wrong judgment call from any instruction.
 9. **Step atomicity** — each step addresses exactly one testable concern (see section 4).
 10. **Complexity** — the `**Complexity:**` line names the section 4a criterion that applies (or "none"), and every decision made without asking is listed under Decisions.
+11. **Post-merge verification** — if the change affects something running, the plan has the `## Post-merge verification` block with a `Ready when:` line, every item names what to check, where (environment and tool, explicit) and the expected result, and writes are marked `(write)`; if it affects nothing running, the block is absent (never empty or "N/A").
 
 ## 6. Track open questions
 

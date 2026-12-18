@@ -232,7 +232,7 @@ no delegation.
   action. Delegate approved CLI writes to Bitsmith with the environment passed explicitly. List
   writes that need an MCP tool as `manual`.
 
-Print the per-item results for each PR inline.
+Print the per-item results for each PR inline. Store each PR's outcome (`run` with its pass, fail, and manual counts, `listed`, `skipped`, or `deferred (not live)`) for Step 7; when the step found no section or was skipped silently, store `none`.
 
 ## Step 7 — Report final summary
 
@@ -244,6 +244,7 @@ Populate the fields as follows:
 - **Branch deleted:** `<branch>`, or "skipped (detached HEAD)" if Step 4 was skipped, or "skipped (see warning)" if Step 4 failed.
 - **Current branch:** main (up to date)
 - **Plan files cleaned:** the list of deleted file names from Step 6a, or "none" if Step 6a found no files, or "skipped (no SESSION_TS)" if Step 6a was skipped entirely.
+- **Post-merge verification:** the outcomes stored by Step 6b, one entry per PR bottom first joined by semicolons in the value set from Template D, or `none`.
 - **Token usage:** Derive the current repo slug as in Step 6a. Then run (single Bash call):
 
   ```

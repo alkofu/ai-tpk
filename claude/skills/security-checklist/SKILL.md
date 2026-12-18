@@ -74,12 +74,3 @@ Skip it for UI-only changes, configuration tweaks, and documentation with no sec
 ## Severity
 
 Use the CRITICAL / HIGH / MEDIUM / LOW scale from `~/.claude/references/verdict-taxonomy.md` (Scale B). Rank by severity, exploitability, and blast radius. Give location-specific remediation with a secure code example in the source language.
-
-## Common findings to check first
-
-- SQL, shell, or template strings built from user input
-- Secrets committed to code, config, or tests
-- Auth checks that run after the action they guard
-- Tokens or session IDs in URLs, logs, or error messages
-- Missing authorization on object-level reads and writes (insecure direct object reference)
-- Outdated dependencies with known CVEs

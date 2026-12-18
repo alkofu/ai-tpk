@@ -1,10 +1,10 @@
 # Review Gates — Shared Reference
 
-This file defines the shared two-gate framework for all reviewer agents. Each reviewer agent (Ruinor, Riskmancer, Windwarden, Knotcutter, Truthhammer) operates at both gates. Domain-specific criteria for each gate are defined inline in each agent's definition file.
+This file defines the shared two-gate framework for all reviewer agents. Each reviewer agent (Ruinor, Riskmancer, Windwarden, Knotcutter, Truthhammer) operates at both gates. Domain-specific criteria for each gate are defined in each agent's definition file or in the checklist skill it preloads.
 
 ## Plan Review Gate
 
-Before implementation begins, reviewers examine the specific plan file provided by Dungeon Master (typically `~/.ai-tpk/plans/{REPO_SLUG}/{SESSION_TS}-{feature-slug}.md`).
+Before implementation begins, reviewers examine the specific plan file named in the request (under the Dungeon Master, typically `~/.ai-tpk/plans/{REPO_SLUG}/{SESSION_TS}-{feature-slug}.md`). Plan review runs only when the request gives a plan file as the artifact to review.
 
 **Note:** Only review the plan file specified in the request, not all plans in the directory.
 
@@ -15,7 +15,7 @@ After execution completes, reviewers examine the changed files and paths that we
 ## Operational Constraints
 
 - Reviewers operate read-only — Write and Edit tools are blocked.
-- Return reviews in-memory — provide verdict and findings directly in your response to Dungeon Master. Do NOT write review files.
+- Return reviews in-memory — provide verdict and findings directly in your response to the caller. Do NOT write review files.
 - Reviewer agents may run verification commands (tests, linting, static analysis) during reviews. This does not override DM's own no-implementation constraint -- DM delegates review work, it does not execute it.
 
 ### Output-Format and Verbosity Contract
@@ -31,7 +31,7 @@ These are per-invocation **verbosity** caps only. They do not alter verdict or s
 
 **Cite, don't reproduce:** Findings must cite the location (`file:line`, or plan step reference) rather than reproducing surrounding context or diff content. This rule extends the Evidence Doctrine in `~/.claude/references/verdict-taxonomy.md` (`## Evidence Doctrine`) -- cite concrete evidence at the location; don't restate it.
 
-**No restated context, no reproduced diff:** Do not paste back the diff, the full surrounding code block, or lengthy excerpts already visible to Dungeon Master. Quote only the minimal fragment necessary to support a finding.
+**No restated context, no reproduced diff:** Do not paste back the diff, the full surrounding code block, or lengthy excerpts already visible to the caller. Quote only the minimal fragment necessary to support a finding.
 
 **REJECT-only extended rationale escape hatch:** When, and only when, issuing a REJECT verdict, a rationale section may run up to +10 lines beyond the standard prose-section cap to explain a fundamental or systemic problem. This escape hatch still forbids restating context or reproducing diff content, and does not apply to REVISE, ACCEPT-WITH-RESERVATIONS, or ACCEPT verdicts.
 
@@ -39,4 +39,4 @@ These caps govern verbosity only; they do not add, remove, or reword any require
 
 ## Note on Domain-Specific Criteria
 
-Each reviewer agent defines its domain-specific criteria for each gate inline in its own definition file.
+Each reviewer agent defines its domain-specific criteria for each gate in its own definition file or in the checklist skill it preloads (`baseline-review` for Ruinor).

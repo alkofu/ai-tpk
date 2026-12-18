@@ -9,7 +9,9 @@ found). Follow every step below in order. All Bash commands must follow
 
 **Note for DM:** Steps that perform write operations (destructive git commands) are marked
 below. When DM is orchestrating, delegate them to Bitsmith per the DM delegation policy.
-Otherwise, execute them directly, one command per Bash call.
+Otherwise, execute them directly, one command per Bash call. DM's allowed commands exclude
+`merged-discover.sh` and `git rev-parse`, so when DM is orchestrating it delegates those two
+reads to Bitsmith.
 
 ## Step 0 — Check session context
 
@@ -28,16 +30,8 @@ Proceed to Step 1 (full discovery flow).
 
 ## Step 1 — Discover candidates
 
-Run `~/.claude/scripts/merged-discover.sh` as a single Bash call. The script:
-- Runs `git fetch --prune` and records success/failure.
-- Captures `git worktree list --porcelain` and parses it in pure bash.
-- Identifies the main worktree path (the first block in the porcelain output — **not**
-  `git rev-parse --show-toplevel`, which returns the wrong value from inside a worktree).
-- Builds the list of non-prunable worktrees whose paths start with `<main-path>/`.
-- Detects gone-upstream branches using `git for-each-ref` plumbing internally (not
-  `git branch -vv` — that format is undocumented and unstable).
-- Computes `candidates`: the subset of worktree branches whose upstream is gone.
-- Emits a single-line JSON object to stdout:
+Run `~/.claude/scripts/merged-discover.sh` as a single Bash call. It emits a single-line JSON
+object to stdout. `candidates` is the subset of worktree branches whose upstream is gone:
 
 ```json
 {
@@ -88,7 +82,7 @@ Then proceed with the branching rules below using whatever `candidates` the scri
 ## Step 2 — Change to the main repo directory
 
 Before any destructive operations, change the working directory to `<main-path>` (from
-Step 1). This is critical: if the current shell is inside `<worktree-path>`, removing that
+Step 1). If the current shell is inside `<worktree-path>`, removing that
 worktree will destroy the cwd and cause all subsequent commands to fail.
 
 All remaining steps (3 through 6b) must execute with `<main-path>` as the working directory.
@@ -100,8 +94,6 @@ Run (from `<main-path>`): `git worktree remove --force <worktree-path>`
 The `--force` flag is used because the PR is already merged — any uncommitted local changes
 in the worktree are expendable.
 
-(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
-
 If the command fails, report the error to the user and abort. Do not continue to later steps.
 
 ## Step 4 — Delete the local branch [write operation — delegate to Bitsmith when DM is orchestrating]
@@ -111,8 +103,6 @@ Print: "Skipping branch deletion — worktree was in detached HEAD state."
 
 **Otherwise:** Run (from `<main-path>`): `git branch -D <branch>`
 
-(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
-
 If the command fails (e.g., the branch was already deleted or does not exist locally), report
 the failure as a warning but do not abort — continue to Step 5.
 
@@ -120,15 +110,11 @@ the failure as a warning but do not abort — continue to Step 5.
 
 Run (from `<main-path>`): `git checkout main`
 
-(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
-
 If this fails, report the error and abort.
 
 ## Step 6 — Pull latest from origin [write operation — delegate to Bitsmith when DM is orchestrating]
 
 Run (from `<main-path>`): `git pull origin main`
-
-(When DM is orchestrating, delegate this to Bitsmith — DM must not execute write operations directly.)
 
 If this fails, report the error but do not treat it as fatal — the local checkout is already
 on `main`.
@@ -269,4 +255,4 @@ Populate the fields as follows:
   bash ~/.claude/scripts/token-summary.sh <repo-slug>
   ```
 
-  The script (a) checks a pre-computed cache written by the talekeeper Stop hook, and if unavailable falls back to listing chronicle files for the repo by modification time, selecting the most recent, slurping all newline-delimited JSON records, filtering to records that have an `input_tokens` key, reducing the four token fields, and formatting the totals. If no chronicle file is found or `jq` exits non-zero, the script outputs "unavailable" — report "unavailable".
+  If the script prints "unavailable", report "unavailable".

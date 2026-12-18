@@ -259,8 +259,8 @@ if [[ -n "$CURRENT_TIER" ]]; then
     exit 0
   fi
   BLOCK_REASON="[model-fit-advisor] This task was rated '${TIER}' (${REASON}), but the session is on '${CURRENT_TIER}'. \
-Your prompt is saved: run '/model ${TIER}', then send 'go' to run it. Send 'go' without switching to keep \
-'${CURRENT_TIER}'.${EFFORT_NOTE}"
+Your prompt is back in the input. Either press Option+P to pick a model and effort, close the dialog, then press Enter \
+to send it; or clear the input, run '/model ${TIER}', then type 'go' to send the saved prompt.${EFFORT_NOTE}"
   jq -n --arg reason "$BLOCK_REASON" '{decision: "block", reason: $reason}'
   exit 0
 fi

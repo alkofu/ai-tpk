@@ -8,6 +8,8 @@ import {
   registerArgoCdClusters,
   removeStaleArgoCdRegistrations,
   updateArgoCdAllowList,
+  expandArgoCdAgentTools,
+  updateArgoCdAgentTools,
 } from './argocd.js';
 import {
   type SpawnCall,
@@ -247,5 +249,74 @@ describe('updateArgoCdAllowList', () => {
     writeSettings(fakeHome, ['Read', 'mcp__argocd-old__*']);
     updateArgoCdAllowList(new Set(), fakeHome, () => {});
     assert.deepStrictEqual(readSettings(fakeHome)['allowedTools'], ['Read']);
+  });
+});
+
+/** Builds a minimal agent file with the given frontmatter tools line. */
+function agentFile(toolsLine: string, body = '\n# Agent\n'): string {
+  return `---\nname: probe\n${toolsLine}\nmodel: sonnet\n---\n${body}`;
+}
+
+describe('expandArgoCdAgentTools', () => {
+  it('replaces the placeholder in a quoted tools line, keeping entry order', () => {
+    const input = agentFile(
+      'tools: "Read, Bash, mcp__argocd__*, mcp__kubernetes__*"',
+    );
+    assert.strictEqual(
+      expandArgoCdAgentTools(input, ['a', 'b']),
+      agentFile(
+        'tools: "Read, Bash, mcp__argocd-a__*, mcp__argocd-b__*, mcp__kubernetes__*"',
+      ),
+    );
+  });
+
+  it('removes the placeholder entirely when there are no clusters', () => {
+    const input = agentFile('tools: "Read, mcp__argocd__*, Bash"');
+    assert.strictEqual(
+      expandArgoCdAgentTools(input, []),
+      agentFile('tools: "Read, Bash"'),
+    );
+  });
+
+  it('leaves a Grafana placeholder untouched', () => {
+    const input = agentFile('tools: "Read, mcp__grafana__*"');
+    assert.strictEqual(expandArgoCdAgentTools(input, ['a']), input);
+  });
+
+  it('leaves content unchanged when the placeholder is only in the body', () => {
+    const input = agentFile(
+      'tools: "Read, Bash"',
+      '\nUse `mcp__argocd__*` tools.\n',
+    );
+    assert.strictEqual(expandArgoCdAgentTools(input, ['a']), input);
+  });
+});
+
+describe('updateArgoCdAgentTools', () => {
+  it('rewrites only installed agents whose tools line has the placeholder', () => {
+    const fakeHome = makeFakeHome();
+    const agentsDir = path.join(fakeHome, '.claude', 'agents');
+    fs.mkdirSync(agentsDir, { recursive: true });
+    const withPlaceholder =
+      '---\nname: a\ntools: "Read, mcp__argocd__*"\n---\nbody\n';
+    const without = '---\nname: b\ntools: "Read"\n---\nbody\n';
+    fs.writeFileSync(path.join(agentsDir, 'a.md'), withPlaceholder, 'utf8');
+    fs.writeFileSync(path.join(agentsDir, 'b.md'), without, 'utf8');
+
+    updateArgoCdAgentTools(new Set(['z', 'y']), fakeHome);
+
+    assert.strictEqual(
+      fs.readFileSync(path.join(agentsDir, 'a.md'), 'utf8'),
+      '---\nname: a\ntools: "Read, mcp__argocd-y__*, mcp__argocd-z__*"\n---\nbody\n',
+    );
+    assert.strictEqual(
+      fs.readFileSync(path.join(agentsDir, 'b.md'), 'utf8'),
+      without,
+    );
+  });
+
+  it('does not throw when the agents directory is absent', () => {
+    const fakeHome = makeFakeHome();
+    assert.doesNotThrow(() => updateArgoCdAgentTools(new Set(['a']), fakeHome));
   });
 });

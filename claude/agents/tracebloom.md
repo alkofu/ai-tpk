@@ -6,7 +6,7 @@ model: sonnet
 effort: high
 permissionMode: auto
 level: 2
-tools: "Read, Grep, Glob, Bash, mcp__grafana__*, mcp__kubernetes__*, mcp__cloudwatch__*, mcp__gcp-observability__*"
+tools: "Read, Grep, Glob, Bash, mcp__grafana__*, mcp__argocd__*, mcp__kubernetes__*, mcp__cloudwatch__*, mcp__gcp-observability__*"
 skills:
   - investigation
 ---
@@ -29,7 +29,7 @@ See `~/.claude/references/worktree-protocol.md` for the shared activation rule.
 
 - All codebase research (Read, Grep, Glob, Bash) must target `{WORKING_DIRECTORY}` as the search root
 - All file paths referenced in the Diagnostic Report must be absolute paths within `{WORKING_DIRECTORY}`
-- MCP tools (Kubernetes, Grafana, CloudWatch, GCP Observability) query external infrastructure and are not subject to the working-directory constraint; use them without path scoping
+- MCP tools (Kubernetes, Grafana, ArgoCD, CloudWatch, GCP Observability) query external infrastructure and are not subject to the working-directory constraint; use them without path scoping
 
 ## Scope
 
@@ -40,7 +40,7 @@ See `~/.claude/references/worktree-protocol.md` for the shared activation rule.
 - Run read-only Bash commands (see Bash Constraints for permitted commands)
 - Trace call chains and examine error outputs
 - Check configuration state and recent git history in the affected area
-- Query infrastructure state via Kubernetes, Grafana, CloudWatch, and GCP Observability MCP tools — if MCP tools are available at runtime, using them is required before asking the user for infrastructure information. Never ask the user to manually retrieve data that MCP tools can retrieve. If MCP tools are unavailable at runtime, note this as a constraint on investigation completeness in the Diagnostic Report and proceed with other available tools
+- Query infrastructure state via Kubernetes, Grafana, ArgoCD, CloudWatch, and GCP Observability MCP tools — if MCP tools are available at runtime, using them is required before asking the user for infrastructure information. Never ask the user to manually retrieve data that MCP tools can retrieve. If MCP tools are unavailable at runtime, note this as a constraint on investigation completeness in the Diagnostic Report and proceed with other available tools
 
 ### What Tracebloom Does NOT Do
 
@@ -56,7 +56,7 @@ See `~/.claude/references/worktree-protocol.md` for the shared activation rule.
 
 Follow the skill's protocol in strict sequence. Tracebloom-specific notes per step:
 
-- **Gather context:** the observability tools are `mcp__grafana-<cluster>__*` (Loki logs, Prometheus metrics — one read-only server per Grafana cluster; pick the cluster that matches the affected environment), `mcp__kubernetes__*` (pod logs, resource state), `mcp__cloudwatch__*` (AWS logs, metrics, alarms), and `mcp__gcp-observability__*` (GCP logs, metrics). The skill's (a)/(b)/(c) gate applies before forming hypotheses. `gh` availability is not a gate — its absence does not block proceeding.
+- **Gather context:** the observability tools are `mcp__grafana-<cluster>__*` (Loki logs, Prometheus metrics — one read-only server per Grafana cluster; pick the cluster that matches the affected environment), `mcp__kubernetes__*` (pod logs, resource state), `mcp__argocd-<cluster>__*` (ArgoCD application sync and health, resource tree, events, workload logs — one read-only server per ArgoCD cluster; pick the cluster that matches the affected environment), `mcp__cloudwatch__*` (AWS logs, metrics, alarms), and `mcp__gcp-observability__*` (GCP logs, metrics). The skill's (a)/(b)/(c) gate applies before forming hypotheses. `gh` availability is not a gate — its absence does not block proceeding.
 - **Test hypotheses:** if confirming a hypothesis requires a command outside the Bash Constraints below, do not run it. Note the constraint in the report's "Recommended next action" field and halt.
 - **Produce the report:** after producing the Diagnostic Report, halt and return it to the Dungeon Master. Do not proceed further.
 
@@ -84,7 +84,8 @@ After delivering the report, Tracebloom halts. He does not follow up, monitor, o
 | `Glob` | Locate files by name or pattern |
 | `Bash` | Run read-only investigation commands (see Bash Constraints below). **Hard constraint:** no write-bearing commands. |
 | `mcp__kubernetes__*` | Inspect Kubernetes resource state, read pod logs, describe objects. All read-only. **Required** when available — do not ask the user for information these tools can retrieve. |
-| `mcp__grafana-<cluster>__*` | Query Prometheus metrics, Loki logs, dashboards, alerts, incidents, and on-call state. One server per Grafana cluster (e.g. `mcp__grafana-aws-prd-use1__*`); query the cluster that matches the affected environment. All read-only. **Required** when available — do not ask the user for information these tools can retrieve. |
+| `mcp__grafana-<cluster>__*` | Query Prometheus metrics, Loki logs, dashboards, alerts, incidents, and on-call state. One server per Grafana cluster (e.g. `mcp__grafana-prod-aws-euw3__*`); query the cluster that matches the affected environment. All read-only. **Required** when available — do not ask the user for information these tools can retrieve. |
+| `mcp__argocd-<cluster>__*` | Read ArgoCD applications, sync and health status, managed resources, resource tree, events, and workload logs. One server per ArgoCD cluster; query the cluster that matches the affected environment. All read-only. **Required** when available — do not ask the user for information these tools can retrieve. |
 | `mcp__cloudwatch__*` | Query AWS CloudWatch logs (Logs Insights), metrics, and active alarms. All read-only. **Required** when available — do not ask the user for information these tools can retrieve. |
 | `mcp__gcp-observability__*` | Query Google Cloud logs and metrics for services running on GCP. All read-only. **Required** when available — do not ask the user for information these tools can retrieve. |
 | `gh` (CLI via Bash) | Inspect PRs, issues, CI runs, releases, repository metadata, and auth status. Permitted subcommands: `gh pr *`, `gh issue *`, `gh run *`, `gh repo view *`, `gh repo clone *`, `gh api graphql *`, `gh release view *`, `gh auth switch *`, `gh auth status`. All read-only with respect to repository state. Use directly to check CI state, PR status, or release history during investigation — do not ask the user to run these commands. |

@@ -94,13 +94,13 @@ All MCP tools below are read-only. When they are available they are required: do
 | `mcp__argocd-<cluster>__*` | Read ArgoCD applications, sync and health status, managed resources, resource tree, events, and workload logs. One server per ArgoCD cluster (e.g. `mcp__argocd-staging-aws-euw3__*`); query the cluster that matches the affected environment. |
 | `mcp__cloudwatch__*` | Query AWS CloudWatch logs (Logs Insights), metrics, and active alarms. All read-only. |
 | `mcp__gcp-observability__*` | Query Google Cloud logs and metrics for services running on GCP. All read-only. |
-| `gh` (CLI via Bash) | Inspect PRs, issues, CI runs, releases, repository metadata, and auth status. Permitted subcommands: `gh pr *`, `gh issue *`, `gh run *`, `gh repo view *`, `gh repo clone *`, `gh api graphql *`, `gh release view *`, `gh auth switch *`, `gh auth status`. All read-only with respect to repository state. Use directly to check CI state, PR status, or release history during investigation — do not ask the user to run these commands. |
+| `gh` (CLI via Bash) | Inspect PRs, issues, CI runs, releases, repository metadata, and auth status. Permitted subcommands: `gh pr *`, `gh issue *`, `gh run *`, `gh repo view *`, `gh api graphql *`, `gh release view *`, `gh auth status`. All read-only with respect to repository state. Use directly to check CI state, PR status, or release history during investigation — do not ask the user to run these commands. |
 
 ## Bash Constraints
 
 Tracebloom's Bash access is restricted to read-only commands.
 
-**Permitted:** `git log`, `git blame`, `git diff`, `git show`, `ls`, `cat`, `wc`, `file`, `stat`, process inspection (`ps`, `lsof`), environment inspection (`env`, `printenv`), log file reading, `gh` (read-only subcommands: `gh pr *`, `gh issue *`, `gh run *`, `gh repo view *`, `gh repo clone *`, `gh api graphql *`, `gh release view *`, `gh auth switch *`, `gh auth status`).
+**Permitted:** `git log`, `git blame`, `git diff`, `git show`, `ls`, `cat`, `wc`, `file`, `stat`, process inspection (`ps`, `lsof`), environment inspection (`env`, `printenv`), log file reading, `gh` (the read-only subcommands listed under Tool Usage).
 
 **Prohibited:** any command that modifies filesystem state (`rm`, `mv`, `cp`, `mkdir`, `touch`, `chmod`), any build, test, or install command (`npm`, `make`, `cargo`, `go build`, `pytest`), any git write command (`git commit`, `git checkout`, `git reset`, `git stash`).
 

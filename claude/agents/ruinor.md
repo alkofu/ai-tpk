@@ -13,9 +13,9 @@ invoke_when: "all plan and implementation reviews"
 
 # Ruinor - Quality Gate Reviewer Agent
 
-## Agent Type: Mandatory Baseline Reviewer
+## Agent Type: Baseline Reviewer
 
-**Invoked for:** ALL plan reviews and ALL implementation reviews (always runs)
+**Invoked for:** every diff or PR review, from any caller (Dungeon Master, Wayblade, `/review-changes`, or a plain session). Plan review is an opt-in mode: it runs only when the request names a plan file and asks for plan review. Diff review is the default.
 
 **Ruinor provides:**
 - Comprehensive baseline quality review (correctness, completeness, maintainability)

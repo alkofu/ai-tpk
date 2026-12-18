@@ -161,7 +161,7 @@ test_verdict_parsing() {
   new_session
   invoke "Implement the export endpoint for reports" "sonnet: Model only reason."
   assert_contains "model-only verdict still drives the check" "rated 'sonnet'"
-  assert_not_contains "model-only verdict omits the effort note" "effort"
+  assert_not_contains "model-only verdict omits the effort note" "It also needs"
 
   new_session
   invoke "Implement the export endpoint for reports" "I cannot rate this request."

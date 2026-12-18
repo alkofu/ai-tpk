@@ -96,11 +96,8 @@ Inspect `<mergeStateStatus>` from Step 2 and handle each value as follows:
 - **`UNKNOWN` or any unrecognised value:** Warn but continue. Tell the user: "Merge state
   status is `<mergeStateStatus>` — proceeding with caution."
 
-- **`CLEAN`, `UNSTABLE`, or `HAS_HOOKS`:** Proceed to Step 4. All three are mergeable
-  states. `UNSTABLE` means some non-required checks are failing but the PR is still
-  mergeable. `HAS_HOOKS` means the PR is mergeable with passing commit status and
-  pre-receive hooks configured (GitHub Enterprise). Both are semantically equivalent to
-  `CLEAN` for merge-readiness purposes.
+- **`CLEAN`, `UNSTABLE`, or `HAS_HOOKS`:** Proceed to Step 4. All three are mergeable;
+  `UNSTABLE` means only non-required checks are failing.
 
 ## Step 4 — Wait for required CI checks to pass
 
@@ -158,7 +155,7 @@ Print: "Merge complete. Proceeding to post-merge cleanup (/merged)."
 in the current session context (i.e., this `/merge-pr` invocation is running inside a
 worktree session), both values are already available to `/merged`, which allows it to take
 its Step 0 shortcut (session-context path) instead of running the full discovery flow
-(Steps 1–5 of `/merged`). If no worktree session context is available (e.g., bare branch
+(Step 1 of `/merged`). If no worktree session context is available (e.g., bare branch
 checkout without a worktree), do not synthesize these values — let `/merged` run its normal
 discovery flow.
 

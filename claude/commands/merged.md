@@ -11,11 +11,6 @@ found). Follow every step below in order. All Bash commands must follow
 below. When DM is orchestrating, delegate them to Bitsmith per the DM delegation policy.
 Otherwise, execute them directly, one command per Bash call.
 
-Step 6b (post-merge verification) is read-only until the user approves a write. When DM is
-orchestrating, DM runs its `gh` reads and asks its question itself, delegates read-only checks
-to Tracebloom, and delegates approved writes to Bitsmith. In a plain session, the session does
-all of it itself.
-
 ## Step 0 — Check session context
 
 Before running any discovery logic, check whether `WORKTREE_PATH` and `WORKTREE_BRANCH` are
@@ -144,7 +139,7 @@ Check whether `SESSION_TS` is present in your conversation memory.
 
 **If SESSION_TS is not available** (e.g., `/merged` was run in a new session without
 worktree context): Skip this step silently. Do not list, prompt about, or delete any
-plan files. Do not run `git rev-parse`, `ls`, or any other command. Proceed to Step 7.
+plan files. Do not run `git rev-parse`, `ls`, or any other command. Proceed to Step 6b.
 
 **If SESSION_TS is available:**
 
@@ -155,7 +150,7 @@ List files matching the session timestamp in the plan directory:
 `ls -1 ~/.ai-tpk/plans/<repo-slug>/{SESSION_TS}-* 2>/dev/null`
 
 If no files match (command produces no output or the directory does not exist), skip
-this step silently and proceed to Step 7.
+this step silently and proceed to Step 6b.
 
 If matching files exist, delete each file using `rm` (one call per file, not chained);
 when DM is orchestrating, delegate these deletions to Bitsmith. Do not prompt the user. Do not
@@ -167,72 +162,95 @@ Store the list of deleted file names for use in Step 7's summary.
 
 ## Step 6b — Post-merge verification
 
-Runs after the cleanup, so a slow verification never holds up worktree removal. It is silent
-when no merged PR has a `## Post-merge verification` section.
+This step runs after the cleanup, so a slow verification never delays worktree removal. If no
+merged PR has a `## Post-merge verification` section, print nothing. The step is read-only until
+the user approves a write. In a plain session, the session does everything itself. When DM is
+orchestrating, DM delegates its `gh` reads and read-only checks to Tracebloom, asks the user
+itself, and delegates approved writes to Bitsmith.
 
-**Find the merged PRs.** Use `MERGED_PR_NUMBERS` from session context when present (bottom
-first), else `MERGED_PR_NUMBER`. For each number, run
-`gh pr view <n> --json number,title,body,mergeCommit` (one Bash call per PR). With neither in
-session context and `<branch>` not `(detached HEAD)`, run
-`gh pr list --head <branch> --state merged --limit 1 --json number,title,body,mergeCommit`.
-Otherwise skip this step silently. On a lookup failure, print one warning line and skip.
+**Find the merged PRs.**
 
-**Extract the section.** From the `## Post-merge verification` heading line up to the next level-2
-heading (a line starting with two `#` characters and a space), the first closing-keyword line (`Close`, `Closes`, `Closed`, `Fix`,
-`Fixes`, `Fixed`, `Resolve`, `Resolves`, or `Resolved` followed by `#N`), or the end of the
-body. The section has a `Ready when:` line and item bullets of the form
-`- <what> — <where: environment and tool> — expect <result>`. A section without item bullets
-counts as absent. When no PR has a section, proceed to Step 7 with no output.
+1. Use `MERGED_PR_NUMBERS` from session context (bottom first). If it is absent, use
+   `MERGED_PR_NUMBER`. If both are absent and `<branch>` is not `(detached HEAD)`, find the
+   newest merged PR for the branch with
+   `gh pr list --head <branch> --state merged --limit 1 --json number`.
+2. If no PR number results, skip this step silently and store `none` for Step 7.
+3. Read each PR with `gh pr view <n> --json number,title,body,mergeCommit`, one Bash call per
+   PR. When DM is orchestrating, delegate these reads to Tracebloom instead, because DM's
+   allowed commands do not include `gh`. Ask for one Evidence entry per PR holding its number,
+   title, merge commit SHA (`mergeCommit.oid`), and body.
+4. If a read fails, print one warning line for that PR and treat it as having no section. If
+   every read fails, store `none`.
 
-**Ask, once per PR that has a section, bottom first.** Show the PR number, title, `Ready when:`
-line, and items, then ask: list / run / skip. In a plain session ask inline; when DM is
-orchestrating use `AskUserQuestion`. An item is runnable when it is not marked `(write)` and
-names both an environment and a tool. Recommend **run** when at least one item is runnable,
-otherwise **list**.
+**Extract the section.** Find the line `## Post-merge verification` in the PR body. The section
+ends at the first of these: the next level-2 heading (a line that starts with two `#`
+characters and a space), a closing-keyword line
+(`Close`, `Closes`, `Closed`, `Fix`, `Fixes`, `Fixed`, `Resolve`, `Resolves`, or `Resolved`,
+followed by `#N`), or the end of the body.
 
-- **list:** print the items as a checklist for the user. Make no tool calls.
-- **skip:** print nothing further for that PR.
-- **run:** follow the readiness check and the run rules below.
+The format is defined in `~/.claude/references/post-merge-verification.md`. If the section has
+no item bullets, treat it as absent. If no PR has a section, print nothing, store `none`, and
+go to Step 7.
 
-**Readiness.** `Ready when: immediately on merge` means ready. Otherwise check the signal once,
-read-only, using `mergeCommit.oid` where the signal refers to the merge commit. When it is not
-met, ask: wait (check again when the user replies), defer (print the items as a list), or run
-anyway. When the line is missing, or the signal cannot be checked with the available tools, ask
-whether the change is live: yes or defer.
+**Ask once per PR that has a section, bottom first.** Show the PR number, title, `Ready when:`
+line, and items. Then ask: `list`, `run`, or `skip`. In a plain session, ask inline. When DM is
+orchestrating, use `AskUserQuestion`. An item is runnable when it is not marked `(write)` and
+names both an environment and a tool. If at least one item is runnable, recommend `run`.
+Otherwise recommend `list`.
 
-**Run rules (both modes).**
+- `list`: print the items as a checklist. Make no tool calls.
+- `skip`: print nothing further for that PR.
+- `run`: check readiness, then run the items. `(write)` items run only after approval.
 
-- MCP tools first, with the environment passed explicitly on every call (`context`,
-  `profile_name` and `region`, project, or the per-environment server). Use the CLI only when
-  MCP is unavailable or fails, and then pass the environment on the command line. Never rely on
-  a current or default context. Use the read-only server, profile, or flag when two exist.
-- An item that names no environment is not run; report it as `manual`. An item whose named tool
-  is unavailable is also `manual`, not `fail`.
-- A `(write)` item never runs without approval: show the target, the exact change, and its
-  effect, and wait. An approval covers only that action.
-- Report per item: `pass` (observed matches expected), `fail` (expected versus observed), or
-  `manual` (with the reason). Do not retry, fix, or file issues on a failure; suggest `/bug` for
-  investigation. A failure never aborts `/merged`.
+**Readiness.** Check readiness once per PR before running any item.
 
-**Run — plain session.** The session performs the readiness check and the items itself, with
-no delegation.
+- If `Ready when:` is `immediately on merge`, the change is live. Run the items.
+- If the `Ready when:` line is missing, or its signal cannot be checked with the available
+  tools, ask: `live` or `defer`.
+- Otherwise check the signal once, read-only. Use the merge commit SHA when the signal refers to
+  it. If the signal shows the change is live, run the items. If it does not, ask: `wait`,
+  `defer`, or `run anyway`.
+- `wait`: check again when the user replies. `defer`: do what `list` does, and store
+  `deferred (not live)`. `run anyway`: run the items.
 
-**Run — DM orchestrating.** DM makes no MCP calls itself.
+**Run rules (plain session and DM orchestrating).**
 
-- Delegate the readiness check and every runnable item to Tracebloom in one delegation. Include
-  a Worktree Context Block with `WORKING_DIRECTORY: <main-path>` and
-  `WORKTREE_BRANCH: (none — post-merge verification)`, the PR number, the merge commit SHA, the
-  `Ready when:` line, and the items. Instruct Tracebloom to check readiness first and halt with
-  "not live" when the signal is not met, otherwise to run each item as a test and record one
-  Evidence entry per item.
-- When Tracebloom reports "not live", ask wait / defer / run anyway; wait re-delegates.
-- Map each Evidence entry to `pass`, `fail`, or `manual`. Do not route on Tracebloom's
-  "Recommended next action": no Pathfinder or Bitsmith fix pipeline starts.
-- For `(write)` items, DM shows the target, exact change, and effect and asks for approval per
-  action. Delegate approved CLI writes to Bitsmith with the environment passed explicitly. List
-  writes that need an MCP tool as `manual`.
+- Follow "MCP Before CLI" and "Read-Only First" in `~/.claude/CLAUDE.md`. Pass the environment
+  explicitly on every call.
+- If an item names no environment, do not run it; report it as `manual`. If an item's named
+  tool is unavailable, report it as `manual`, not `fail`.
+- A `(write)` item runs only after the approval defined in "Approval for Writes" in
+  `~/.claude/CLAUDE.md`.
+- Report each item as `pass` (observed matches expected), `fail` (expected versus observed), or
+  `manual` (with the reason).
+- If an item fails, do not retry it, fix it, or file an issue. Suggest `/bug` instead.
+- A failure never aborts `/merged`.
 
-Print the per-item results for each PR inline. Store each PR's outcome (`run` with its pass, fail, and manual counts, `listed`, `skipped`, or `deferred (not live)`) for Step 7; when the step found no section or was skipped silently, store `none`.
+**Run in a plain session.** The session checks readiness and runs the items itself, with no
+delegation.
+
+**Run when DM is orchestrating.** DM makes no MCP calls itself.
+
+- Delegate the readiness check and every runnable item to Tracebloom in one delegation. Start
+  the prompt with a Worktree Context Block (`WORKING_DIRECTORY: <main-path>`,
+  `WORKTREE_BRANCH: (none — post-merge verification)`). Then give the PR number, the merge
+  commit SHA, the `Ready when:` line, and the items.
+- Tell Tracebloom: "This is a post-merge verification, not an investigation. Use the Diagnostic
+  Report format with Symptom set to 'Post-merge verification of PR {n}'. Check the `Ready
+  when:` signal first. If the signal does not show the change is live, put 'not live' in Root
+  cause, run no items, and stop. Otherwise run each item read-only. Write one Evidence entry per
+  item that starts with `pass`, `fail`, or `manual`, followed by the observed result or the
+  reason. Pick the Recommended next action string that fits the outcome; DM ignores it."
+- If Tracebloom reports 'not live', ask `wait`, `defer`, or `run anyway`. `wait` re-delegates.
+- Read the leading `pass`, `fail`, or `manual` of each Evidence entry. Do not route on
+  Tracebloom's "Recommended next action"; start no Pathfinder or Bitsmith fix pipeline.
+- For `(write)` items, DM shows the target, exact change, and effect, and asks for approval per
+  action. Delegate approved CLI writes to Bitsmith with the environment passed explicitly.
+  Report writes that need an MCP tool as `manual`.
+
+**Record the outcome.** Print each PR's per-item results inline. Then store each PR's outcome
+for Step 7 as one of: `run` with its pass, fail, and manual counts; `listed`; `skipped`; or
+`deferred (not live)`. If the step found no section or skipped silently, store `none`.
 
 ## Step 7 — Report final summary
 
@@ -244,7 +262,7 @@ Populate the fields as follows:
 - **Branch deleted:** `<branch>`, or "skipped (detached HEAD)" if Step 4 was skipped, or "skipped (see warning)" if Step 4 failed.
 - **Current branch:** main (up to date)
 - **Plan files cleaned:** the list of deleted file names from Step 6a, or "none" if Step 6a found no files, or "skipped (no SESSION_TS)" if Step 6a was skipped entirely.
-- **Post-merge verification:** the outcomes stored by Step 6b, one entry per PR bottom first joined by semicolons in the value set from Template D, or `none`.
+- **Post-merge verification:** the outcomes stored by Step 6b. Write one entry per PR that had a section, bottom first, joined by semicolons. Each entry uses a value from Template D. If Step 6b stored `none`, write `none`.
 - **Token usage:** Derive the current repo slug as in Step 6a. Then run (single Bash call):
 
   ```

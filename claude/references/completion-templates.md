@@ -103,7 +103,7 @@ This template does not use the Common Fields block. The "Worktree" field is repl
 
 The `PR` and `Merge method` lines are conditional: include them only when `MERGED_PR_NUMBER` is present in session context (i.e., `/merged` was chained from `/merge-pr`). Omit both lines when `/merged` is run standalone.
 
-The `Post-merge verification` line is always present. `none` means no merged PR had a `## Post-merge verification` section, or no merged PR was found. Otherwise it has one entry per PR that had a section, bottom first, joined by semicolons — for example `#11 run — 2 passed, 0 failed, 1 manual; #12 listed`.
+The `Post-merge verification` line is always present. Use `none` when no merged PR had a `## Post-merge verification` section, no merged PR was found, or the PR lookup failed. Otherwise write one entry per PR that had a section, bottom first, joined by semicolons. Each entry is one of `#{N} run — {P} passed, {F} failed, {M} manual`, `#{N} listed`, `#{N} skipped`, or `#{N} deferred (not live)`. Example: `#11 run — 2 passed, 0 failed, 1 manual; #12 listed`.
 
 ```
 ## Completion Report — Post-Merge Cleanup
@@ -114,7 +114,7 @@ The `Post-merge verification` line is always present. `none` means no merged PR 
 **Branch deleted:** `{branch}` | skipped (detached HEAD) | skipped (see warning)
 **Current branch:** main (up to date)
 **Plan files cleaned:** {list of deleted files} | none | skipped (no SESSION_TS)
-**Post-merge verification:** none | #{N} run — {P} passed, {F} failed, {M} manual | #{N} listed | #{N} skipped | #{N} deferred (not live)
+**Post-merge verification:** none | {entry}[; {entry} …]
 
 **Token usage:** {input}k in / {output}k out / {cache_write}k cache-write / {cache_read}k cache-read | unavailable
 ```

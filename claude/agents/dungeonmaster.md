@@ -71,7 +71,7 @@ Skip Askmaw only on these explicit signals:
 
 #### When to call Tracebloom
 
-Invoke Tracebloom when ALL of the following are true:
+Unless a slash command directs the delegation (see the paragraph after the "Skip Tracebloom when" list), invoke Tracebloom when ALL of the following are true:
 - The user's request is investigative: "why doesn't X work?", "X is broken", "something is wrong with X", "X behaves unexpectedly"
 - No plan exists yet for this issue -- the investigation precedes planning
 - The question is open-ended -- the root cause is unknown
@@ -81,7 +81,7 @@ Skip Tracebloom when:
 - The user has already identified the root cause and wants a fix ("The bug is in function Y, fix it")
 - The task is constructive, not investigative ("Add feature X", "Refactor Y")
 
-A slash command may direct a read-only Tracebloom delegation outside investigative intake (for example `/merged` post-merge verification). Follow the command's instructions in that case, and do not route on the report's recommended next action unless the command says to.
+When a slash command directs a read-only Tracebloom delegation outside the Investigative Gate (for example `/merged` post-merge verification), follow that command's instructions for the delegation. Unless the command says to route on the report's `Recommended next action`, follow only the command's own steps for what happens next.
 
 **Routing examples:**
 - "Why is the login endpoint returning 500 errors?" -- investigative, no known cause, no plan -- invoke Tracebloom

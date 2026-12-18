@@ -116,3 +116,19 @@ The `Post-merge verification` line is always present. Use `none` when no merged 
 
 **Token usage:** {input}k in / {output}k out / {cache_write}k cache-write / {cache_read}k cache-read | unavailable
 ```
+
+---
+
+## Advisory Sessions (`INTENT: advisory`)
+
+Advisory sessions use this simplified structure instead of Templates A through D.
+
+- Question
+- Agents consulted (list, or "None — answered directly")
+- Answer summary (1-3 sentences)
+- Sources (files, agent findings, or external references cited)
+- Report saved: `{path}` (only when `--save-report` is active; omit this line otherwise)
+
+When `--execute` is active, exactly one of the two bullets below appears, depending on which path fired (the paths are mutually exclusive).
+- **Single-command path:** `Action: \`{command}\` — exit {N}` (only when `--execute` is active and the user confirmed; if the user rejected, write `Action: skipped — user did not confirm`; omit when`--execute` is not active). On non-zero exit, append stderr summary inline.
+- **Multi-step path:** `Task delegated: {one-paragraph summary of what was done}` (only when `--execute` is active and the user typed `CONFIRM`; if the user did not type `CONFIRM`, write `Task: skipped — user did not confirm`; omit when `--execute` is not active or when the single-command path was taken). On any failures, append a bullet list under the summary, one bullet per failure, format `- {item identifier}: \`{command}\` — exit {N} — {first line of stderr}`. If Bitsmith returned a structured failure report (suspected prompt injection, three-strike escalation, or item-set-lock violation), append the failure report verbatim instead of the bullet list. If the post-completion`git status --porcelain` check returned non-empty, append a final line `Unexpected working-tree modifications detected: {porcelain output}` to the output.

@@ -57,7 +57,7 @@ A PR's title and description must always describe what the PR contains now. Afte
 
 1. Read the current title and body: `gh pr view <PR> --json title,body`.
 2. Read what the PR contains: `git log --format=%B <base>..HEAD` and `git diff --stat <base>...HEAD`, where `<base>` is the PR's base branch (the previous branch in a stack, otherwise `origin/main`).
-3. If the title's type, scope, or subject no longer fits, or the body describes a change that is gone, omits one that was added, or states a risk or note that no longer applies, rewrite them: `gh pr edit <PR> --title "..." --body-file -` (body on stdin via heredoc, same format as **PR description**).
+3. If the title's type, scope, or subject no longer fits, or the body describes a change that is gone, omits one that was added, or states a risk or note that no longer applies, or its `## Post-merge verification` section lacks a check for a running-system change that was added, keeps one for a change that is gone, or has a stale `Ready when:` line (remove the section when nothing running is affected any more), rewrite them: `gh pr edit <PR> --title "..." --body-file -` (body on stdin via heredoc, same format as **PR description**).
 4. If the PR now does more than one job, do not paper over it in the description — tell the user and propose splitting it into a stack.
 
 The description must be honest: describe what the diff does, not what was planned or attempted. Do not leave stale claims, and do not overstate verification that was not done.
@@ -212,13 +212,18 @@ Short Markdown that is quick to scan: a one- or two-sentence lead, then bullets.
 ## Notes
 - <risks, rollout steps, follow-ups, or manual verification still needed>
 
+## Post-merge verification
+Ready when: <how to tell the change is live>
+- <what to check> — <where: environment and tool> — expect <result>
+
 Closes #N
 ```
 
 - **Lead**: impact-first — the problem and the user or system benefit. No heading above it.
 - **Changes**: 3–5 bullets, one line each. Describe changes, not files; the file list is visible in the PR UI. Use backticks for code identifiers and paths.
 - **Notes**: include only when there is something to say; never write an empty or "N/A" section.
-- No other headings, no checklists, no tables, no emoji. A trivial PR may be the lead sentence alone.
+- **Post-merge verification**: include only when the change affects something running (a deploy, a migration, a feature flag, an alert rule, a dashboard). Use the format of the `planning` skill's block of the same name: a required `Ready when:` line, then one item per check giving what to check, where (environment and tool, named explicitly), and the expected result; an item that changes a live system starts with `(write)`. Copy it from the session's plan when one exists (a plan file or the plan in the conversation); otherwise derive it from the diff, stating only items whose what, where, and expected result are concrete. If the diff affects something running but no concrete check can be stated, omit the section and say so under `## Notes`. Never write an empty or "N/A" section. Place it after `## Notes` and before any closing-keyword lines.
+- No headings other than `## Changes`, `## Notes`, and `## Post-merge verification`; no checklists, no tables, no emoji. A trivial PR may be the lead sentence alone.
 - Omit noise: test pass claims, AI attribution, line counts.
 - Pass the body with `--body-file -` and a heredoc rather than inline `--body "..."`, so newlines, backticks, and quotes survive shell quoting.
 
@@ -263,7 +268,7 @@ After push, open with draft + assignee, e.g. `gh pr create --draft --assignee @m
 - [ ] History is **compact**: prefer `--amend` / `--fixup` + autosquash; new commits only when scope or topic differs
 - [ ] Branch matches `<prefix>/<description>` and Conventional Branch character rules
 - [ ] PR title is a conventional commit subject line (and matches the main commit when single-commit)
-- [ ] PR body follows the lead + `## Changes` (+ optional `## Notes`) shape and adds context, not a file inventory
+- [ ] PR body follows the lead + `## Changes` (+ optional `## Notes`, + optional `## Post-merge verification`) shape and adds context, not a file inventory
 - [ ] If the task description or commit history contains a closing keyword (`Closes #N` / `Fixes #N` / `Resolves #N` etc.), the PR body includes the matching line at the end (deduplicated if the same keyword appears in multiple sources)
 - [ ] No issue-filing question was asked; an issue was filed only if the user explicitly requested one, in which case the resulting `Closes #N` was injected into the PR body, and if the inline protocol aborted/cancelled/failed the PR was opened unlinked
 - [ ] PR is opened as a **draft** and **assigned to the user** (`@me` or equivalent)

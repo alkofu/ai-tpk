@@ -7,6 +7,10 @@ First, invoke the `validate-before-pr` skill. Run its lint and format checks. On
 Follow the `open-pull-request` skill exactly — conventional branch naming, conventional PR title,
 draft mode, assigned to @me, pre-flight checklist. Do not use any shortcut or simplified workflow.
 
+## Post-merge verification section
+
+The PR body's `## Post-merge verification` section, when the change affects something running, comes from the plan: in a plain session, the plan in the conversation or a plan file; when the Dungeon Master is orchestrating and Pathfinder produced a plan, the plan file path Pathfinder returned, which DM passes in the delegation prompt to the agent composing the PR body so the plan's block is copied into the PR. With no plan, the `open-pull-request` skill's diff-derived rule applies.
+
 ## Issue filing (opt-in)
 
 Open the PR without asking about issues. Only when the user explicitly requested an issue be opened, perform the flow defined in the `open-pull-request` skill's `## PR description` section ("Issue filing is opt-in") after the push step (workflow step 7) and before opening the PR (workflow step 8).

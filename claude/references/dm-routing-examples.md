@@ -220,3 +220,20 @@ Action:
 **Multi-step fallthrough (v1: issue/PR-shaped tasks only):** When the request cannot resolve to one allowlisted `gh` command, DM follows the multi-step flow in `dm-advisory-workflow.md` (MS1-MS6) instead. Example: "review and align all open issue descriptions to the general issue template".
 
 The flow ends with a typed `CONFIRM` gate for the whole task, including read-only tasks, because the single-command or multi-step routing decision is LLM-judged and `CONFIRM` is the user's only veto. Bitsmith then runs against an item set and write subcommand that DM locks at delegation time. DM runs `git status --porcelain` afterwards and reports any unexpected changes. Non-issue and non-PR iteration patterns (workflows, releases) are out of scope in v1.
+
+## Askmaw routing examples
+
+These examples show when DM runs or skips the Intake Gate (see "When to call Askmaw" in `~/.claude/agents/dungeonmaster.md`).
+
+- "Improve the auth system" → Askmaw returns a question batch (which aspect, which findings, done-criteria) → DM asks the batch → Askmaw returns the brief → Pathfinder
+- "Add rate limiting to /login at 5 req/min with a sliding window" → Askmaw returns a brief directly (no questions) → Pathfinder
+- "Fix the typo in CONTRIBUTING.md --docs" → skip Askmaw → Pathfinder with `DOCS_HINT: true`
+
+## Tracebloom routing examples
+
+These examples show when DM routes to Tracebloom (see "When to call Tracebloom" in `~/.claude/agents/dungeonmaster.md`).
+
+- "Why is the login endpoint returning 500 errors?" -- investigative, no known cause, no plan -- invoke Tracebloom
+- "The test for UserService is failing" (within an active Bitsmith execution) -- plan exists, scoped debugging -- Bitsmith handles it
+- "Something broke after the last deploy" -- investigative, open-ended -- invoke Tracebloom
+- "Fix the null pointer in auth.js line 42" -- cause already identified -- skip Tracebloom, go to Pathfinder or Bitsmith

@@ -28,6 +28,10 @@ Reference files contain shared behavioral vocabulary loaded by agents at runtime
 - **`completion-templates.md`** — Four rigid per-command completion report templates and a shared Common Fields block. Defines what the DM must emit at the end of each pipeline: Template A (Constructive, `/feature`), Template B (Investigative, `/bug`), Template C (Operational PR, `/open-pr`), and Template D (Post-Merge, `/merged` and `/merge-pr`). The DM output contract references this file; templates are verbatim formats with no formatting discretion left to the model.
 
 - **`dm-routing-examples.md`** — Worked routing examples for the Dungeon Master, covering multi-step plans, trivial changes, user flags, explore-options, worktrees, intake (Askmaw question batch or direct Task Brief), investigation, real-fork option questions and complex-plan approval, advisory queries, ops reports, and operational write actions via `/do`.
+- **`dm-investigative-gate.md`** — The Dungeon Master's Investigative Gate: the Premise Check, the Tracebloom delegation, and routing on its Diagnostic Report. The DM reads it when a task is classified investigative.
+- **`dm-bitsmith-escalation.md`** — How the Dungeon Master handles a structured failure report or an error from a Bitsmith delegation in Phase 3 (Path A, Path B, retry once).
+- **`dm-trivial-and-self-review.md`** — The Trivial Override Branch, the post-Bitsmith diff-size guardrail, and the Self-Review Waiver, read when a message carries `--trivial` or `--self-review`.
+- **`dm-explore-options-gate.md`** — The Explore-Options Gate, read when `--explore-options` is present in a constructive-pipeline message.
 
 - **`github-auth-probe.md`** — Canonical procedure for verifying GitHub account access before pushing or committing. Referenced by the `commit-message-guide` and `open-pull-request` skills.
 

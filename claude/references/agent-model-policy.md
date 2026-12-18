@@ -47,7 +47,7 @@ All 14 agents now use short aliases (`sonnet`, `opus`, `haiku`, `inherit`) in th
 
 ## 4. Per-Invocation Override Discipline
 
-The only documented call site for a per-invocation `model:` parameter is the trivial-fix delegation to Bitsmith in `~/.claude/agents/dungeonmaster.md`. At that call site the DM passes `model: haiku` because Tracebloom's `Recommended next action` field provides independent confirmation that the work is Trivial tier — the DM does not need to rely solely on Bitsmith's self-classification.
+The only documented call site for a per-invocation `model:` parameter is the trivial-fix delegation to Bitsmith in `~/.claude/references/dm-investigative-gate.md`. At that call site the DM passes `model: haiku` because Tracebloom's `Recommended next action` field provides independent confirmation that the work is Trivial tier — the DM does not need to rely solely on Bitsmith's self-classification.
 
 Any future call site that wants to use a per-invocation model override must:
 

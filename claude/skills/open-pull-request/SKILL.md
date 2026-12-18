@@ -1,15 +1,13 @@
 ---
 name: open-pull-request
-description: REQUIRED for all pull requests. Always use when opening PRs, creating merge requests, or executing gh pr create / glab mr create commands. Enforces conventional branch names, conventional-commit PR titles, one job per PR, gh stack for multiple PRs, and keeping open PRs' titles and descriptions current.
-TRIGGER: user asks to open/create a PR or MR, mentions pushing and opening a PR, references gh/glab or gh stack commands, discusses pull request workflow, or pushes new commits to a branch that already has an open PR.
-DO NOT SKIP: applies to all PR creation regardless of repository or context.
+description: REQUIRED for all pull requests. Always use when opening PRs, creating merge requests, or executing gh pr create / glab mr create commands. Enforces conventional branch names, conventional-commit PR titles, one job per PR, gh stack for multiple PRs, and keeping open PRs' titles and descriptions current. Triggers when the user asks to open or create a PR or MR, mentions pushing and opening a PR, references gh, glab or gh stack commands, discusses pull request workflow, or pushes new commits to a branch that already has an open PR. Applies to all PR creation regardless of repository or context.
 ---
 
 # Open Pull Request (Conventional Branch + Conventional Title)
 
 This skill extends the usual workflow (inspect state → branch → commit or amend → confirm all tracked work is committed → push → open PR) so **branch names** follow [Conventional Branch](https://conventional-branch.github.io/) and **PR titles** follow the same rules as [Conventional Commits](https://www.conventionalcommits.org/)—aligned with the `commit-message-guide` skill for commits.
 
-## IMPORTANT: When This Skill Applies
+## When This Skill Applies
 
 This skill is **mandatory** for:
 - Any request to open, create, or draft a pull request or merge request
@@ -79,7 +77,7 @@ The description must be honest: describe what the diff does, not what was planne
 
 3. **Branch** (if needed): If on `main`/`master`/`develop` or the user wants a new branch, create one using the naming rules below. If already on a correctly named branch (with no existing PR per step 1), keep it.
 
-4. **Commit**: Stage changes, then record history using the **commit-message-guide** for message text. Prefer **few commits** on the branch—see **Commit history** below. Every change that belongs in the PR must end up **committed** on this branch; uncommitted work will not appear on the PR.
+4. **Commit**: Stage changes, then record history using the **commit-message-guide** for message text. Keep the branch to **few commits**; see **Commit history** below. Every change that belongs in the PR must end up **committed** on this branch; uncommitted work will not appear on the PR.
 
 5. **Pre-push (required)**: Do **not** push to upstream until **every change Git already tracks** (and every new file that should be in the PR) is committed. Run `git status`; if you see unstaged changes, staged changes waiting for a commit, or deletions not yet committed, resolve via amend, fixup, or a new commit (per **Commit history**) until there is nothing left to commit for work that should ship. Untracked files stay out until you intentionally `git add` and commit them.
 
@@ -126,11 +124,9 @@ The description must be honest: describe what the diff does, not what was planne
      Use `@me` so the PR is **assigned to the person opening it** (the user’s GitHub account).
    - **GitLab**: `glab mr create --draft --assignee @me` (or your login) with the same title/body rules; use the web UI only if you mirror draft + assignee there.
 
-Never omit `--draft` unless the user explicitly asks for a ready-for-review PR.
-
 ## Commit history (keep the count small)
 
-Prefer to **update existing commits** instead of stacking more, so the PR stays easy to review.
+**Update existing commits** instead of stacking more, so the PR stays easy to review.
 
 - **`git commit --amend`**: Use when the new work **belongs with the latest commit** (same intent, same type/scope, follow-up edits, typo fixes, small adjustments). Amend updates that commit in place; adjust the message if the title line no longer fits.
 - **New commit**: Add only when the change is **logically separate** or has a **different scope** (`type`/`scope` in the subject) than any commit already on the branch—so history stays one commit per coherent slice of work, not one commit per save.
@@ -295,4 +291,3 @@ When inline comments or change requests arrive:
 ## Relationship to other skills
 
 - **Commits**: Follow **commit-message-guide** for message bodies and footers. It also documents **WIP** and **fixup!** subject lines—pair fixup commits with `git rebase -i --autosquash` to merge them into the target commit.
-- **Sync with main**: Step 6 fetches remote refs and rebases the branch onto `refs/remotes/origin/main` with automated conflict resolution before pushing. The conflict-resolution algorithm is defined in `~/.claude/references/conflict-resolution-rebase.md`; step 6c.2 delegates to that reference. The `/sync-pr` command performs the same rebase logic independently for post-PR-creation syncing. If conflicts were resolved during the rebase, `validate-before-pr` is re-run before proceeding to push.

@@ -233,13 +233,9 @@ Closes #N
 
 **Issue filing is opt-in:** The PR is opened unlinked by default. Never ask whether to file an issue. Only when the user's request explicitly asks for an issue to be opened (e.g. "open a PR and file an issue") does the executing agent file a brand-new issue and link it to this PR. This step runs **after workflow step 7 (Push) has succeeded and immediately before workflow step 8 (Open PR)**, so that an aborted earlier step (e.g., step 6's rebase) cannot orphan a freshly-filed issue.
 
-- **Explicit request:** Page in and execute `~/.claude/references/draft-issue-protocol.md` (the same invocation `/feature --file-issue` uses; the protocol requires no changes), then append the resulting `Closes #N` line (derived from the issue number the protocol returns) verbatim to the end of the PR body, exactly as an upstream-supplied closing keyword would have been appended. If an upstream closing keyword already exists, do not file another issue.
+- **Explicit request:** Run the steps in `~/.claude/skills/issue-drafting/SKILL.md` directly. The Dungeon Master overlay does not apply here. Append the `Closes #N` line for the returned issue number to the end of the PR body, verbatim. If an upstream closing keyword already exists, do not file another issue.
 - **No explicit request:** Proceed unchanged — the PR is opened with no linked issue and no closing keyword beyond any upstream-supplied ones.
-- **Mid-flow abort/cancel/decline fallback:** `draft-issue-protocol.md` was written for the top-level `/draft-issue` session, so two of its branches end the whole session:
-  - Its gh-auth pre-flight ("### Pre-flight: gh auth status check"), on a non-zero `gh auth status`.
-  - Its final confirmation ("### User confirmation before delegation"), if the user rejects the drafted issue.
-
-  When the protocol is invoked from `/open-pr`, treat both "end the session" branches as "return control to `/open-pr` and open the PR with no linked issue and no closing keyword." This applies on the caller side only and does not alter `draft-issue-protocol.md`. No abort, cancel, decline, or gh-auth failure during the inline protocol may terminate the PR-opening flow.
+- **Mid-flow abort/cancel/decline fallback:** The skill stops in three places: its gh-auth pre-flight (step 1, on a non-zero `gh auth status --active`), its confirmation (step 5, if the user declines or cancels), and the creation step (step 6, on a non-zero script exit). When the skill is invoked from `/open-pr`, treat any of these stops as "return control to `/open-pr` and open the PR with no linked issue and no closing keyword." This applies on the caller side only and does not change the skill. No abort, cancel, decline, or gh-auth failure during the skill run may terminate the PR-opening flow.
 - **Standing guardrail:** filing is limited to a brand-new issue; there is no path to look up, search, or enter an existing issue number.
 
 ## Examples (end-to-end)
@@ -272,7 +268,7 @@ After push, open with draft + assignee, e.g. `gh pr create --draft --assignee @m
 - [ ] PR title is a conventional commit subject line (and matches the main commit when single-commit)
 - [ ] PR body follows the lead + `## Changes` (+ optional `## Notes`, + optional `## Post-merge verification`) shape and adds context, not a file inventory
 - [ ] If the task description or commit history contains a closing keyword (`Closes #N` / `Fixes #N` / `Resolves #N` etc.), the PR body includes the matching line at the end (deduplicated if the same keyword appears in multiple sources)
-- [ ] No issue-filing question was asked; an issue was filed only if the user explicitly requested one, in which case the resulting `Closes #N` was injected into the PR body, and if the inline protocol aborted/cancelled/failed the PR was opened unlinked
+- [ ] No issue-filing question was asked; an issue was filed only if the user explicitly requested one, in which case the resulting `Closes #N` was injected into the PR body, and if the inline skill run aborted/cancelled/failed the PR was opened unlinked
 - [ ] PR is opened as a **draft** and **assigned to the user** (`@me` or equivalent)
 - [ ] No AI/tool attribution in title or body
 

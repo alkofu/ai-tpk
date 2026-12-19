@@ -8,16 +8,6 @@ description: REQUIRED for all pull requests. Always use when opening PRs, creati
 
 This skill extends the usual workflow (inspect state → branch → commit or amend → confirm all tracked work is committed → push → open PR) so **branch names** follow [Conventional Branch](https://conventional-branch.github.io/) and **PR titles** follow the same rules as [Conventional Commits](https://www.conventionalcommits.org/)—aligned with the `commit-message-guide` skill for commits.
 
-## When This Skill Applies
-
-This skill is **mandatory** for:
-- Any request to open, create, or draft a pull request or merge request
-- Commands like `gh pr create`, `glab mr create`, or GitLab/GitHub UI PR creation
-- Workflows involving "push and open PR" or "create PR from branch"
-- Branch naming when the branch will be used for a PR
-
-**Do not** create PRs through other means or skip this workflow.
-
 ## Non-Negotiable Requirements
 
 Every PR must:
@@ -31,7 +21,7 @@ Every PR must:
 
 ## One job per PR
 
-A PR delivers one coherent change that can be reviewed and reverted on its own. Before opening a PR, list the logical changes on the branch. If there is more than one — for example a refactor that enables a feature, then the feature, then its docs migration — split them into one PR per change, ordered so each builds on the one below it, and open them as a stack (see **Stacked PRs**).
+A PR delivers one coherent change that can be reviewed and reverted on its own. Before opening a PR, list the logical changes on the branch. If there is more than one — for example a refactor that enables a feature, then the feature, then its docs migration — split them into one PR per change, ordered so each builds on the one below it, and open them as a stack (see "Stacked PRs").
 
 - One job means one conventional-commit `type(scope)` would honestly describe the whole PR. If the title needs "and", or two types, it is two jobs.
 - Supporting edits that exist only to make the job work (tests, docs, and config for that change) belong in the same PR.
@@ -43,10 +33,10 @@ Whenever one session creates more than one PR, use `gh stack` to create and mana
 
 1. From the bottom branch (based on the default branch): `gh stack init <first-branch>`. Commit the first change there.
 2. For each later change: `gh stack add <next-branch>`, then commit that change on it. Every branch follows the branch-naming rules below.
-3. Run steps 5–6 of the workflow (pre-push, validate, sync) for the stack as a whole; use `gh stack rebase` instead of `git rebase` to keep branches chained.
+3. Run workflow steps 5–6 (pre-push and sync) for the stack as a whole, after `validate-before-pr` passes. Use `gh stack rebase` instead of `git rebase` to keep branches chained.
 4. Create the PRs: `gh stack submit --auto` (non-interactive; creates every new PR as a draft with the correct base chaining).
-5. `--auto` generates titles, so immediately fix each PR: `gh pr edit <PR> --title "<conventional title>" --add-assignee @me --body-file -`, with a body following **PR description** whose lead states the PR's position, e.g. "Part 2 of 3 in a stack; depends on #N."
-6. After later changes, `gh stack push` (or `gh stack submit --auto` to add new PRs) and `gh stack sync`. Then apply **Keeping the PR current** to every PR in the stack whose content changed.
+5. `--auto` generates titles, so immediately fix each PR: `gh pr edit <PR> --title "<conventional title>" --add-assignee @me --body-file <body path>`, with a body file per "PR description" whose lead states the PR's position, e.g. "Part 2 of 3 in a stack; depends on #N."
+6. After later changes, `gh stack push` (or `gh stack submit --auto` to add new PRs) and `gh stack sync`. Then apply "Keeping the PR current" to every PR in the stack whose content changed.
 
 For PRs that already exist as separate branches, link them into a stack with `gh stack link <bottom> ... <top>` (branch names, PR numbers, or URLs, bottom first).
 
@@ -55,34 +45,43 @@ For PRs that already exist as separate branches, link them into a stack with `gh
 A PR's title and description must always describe what the PR contains now. After every push to a branch with an open PR — new commits, amends, rebases that drop or change commits, fixes from review comments — compare the PR against its actual content before reporting the work done:
 
 1. Read the current title and body: `gh pr view <PR> --json title,body`.
-2. Read what the PR contains: `git log --format=%B <base>..HEAD` and `git diff --stat <base>...HEAD`, where `<base>` is the PR's base branch (the previous branch in a stack, otherwise `origin/main`).
+2. Read what the PR contains: `git log --format=%B <base>..HEAD` and `git diff --stat <base>...HEAD`, where `<base>` is the PR's base branch (the previous branch in a stack, otherwise `refs/remotes/origin/<default-branch>`, with `<default-branch>` recorded as in workflow step 2).
 3. Rewrite the title and body when any of these holds:
    - The title's type, scope, or subject no longer fits.
    - The body describes a change that is gone, omits one that was added, or states a risk or note that no longer applies.
    - The `## Post-merge verification` section lacks a check for a running-system change that was added, keeps a check for a change that is gone, or has a stale `Ready when:` line. Remove the section when nothing running is affected any more.
 
-   Rewrite with `gh pr edit <PR> --title "..." --body-file -` (body on stdin via heredoc, same format as **PR description**).
+   Rewrite with `gh pr edit <PR> --title "..." --body-file <body path>` (a new body file, same format as "PR description").
 4. If the PR now does more than one job, do not paper over it in the description — tell the user and propose splitting it into a stack.
 
 The description must be honest: describe what the diff does, not what was planned or attempted. Do not leave stale claims, and do not overstate verification that was not done.
 
 ## Workflow
 
-1. **Check existing PR status**: Before starting work, run `git branch --show-current` to get the current branch name, then check whether that branch already has an open or merged PR. The commands below take that name as `<current-branch>`; substitute the literal value, not `$(...)`.
+1. **Check existing PR status**: Before starting work, run `git branch --show-current` to get the current branch name, then check whether that branch already has an open or merged PR. The commands below take that name as `<current-branch>`.
    - **GitHub**: `gh pr list --head <current-branch>` for open PRs, and `gh pr list --head <current-branch> --state merged` for merged PRs.
    - **GitLab**: `glab mr list --source-branch <current-branch>` for open MRs, and `glab mr list --source-branch <current-branch> --state merged` for merged MRs.
-   - **If a PR/MR exists** (open or merged): the branch has already been used, so do not add new commits to it. Run `git fetch origin`, then start the new work in a new worktree based on the latest default branch (`EnterWorktree` when available, otherwise `git worktree add -b <new-branch> <path> refs/remotes/origin/<default-branch>`). Uncommitted changes stay in the old worktree; if they belong to the new work, ask the user how to move them. Then continue at step 2.
+   - **If a PR/MR exists** (open or merged), the branch has already been used:
+     - Do not add new commits to it.
+     - Record `<default-branch>` as in step 2.
+     - Run `git fetch origin`.
+     - Start the new work in a new worktree based on `refs/remotes/origin/<default-branch>`. Use `EnterWorktree` when available. Otherwise run `git worktree add -b <new-branch> <path> refs/remotes/origin/<default-branch>`.
+     - Leave uncommitted changes in the old worktree. If they belong to the new work, ask the user how to move them.
+     - Continue at step 2.
    - **If no PR/MR exists**: continue to step 2.
 
-2. **Inspect state**: `git status`, `git branch --show-current`, confirm remote and default branch.
+2. **Inspect state**:
+   - Run `git status` and `git branch --show-current`, and confirm the remote.
+   - On GitHub, verify the account and the commit author per the account probe in `~/.claude/references/github-auth-probe.md`: extract `{owner}/{repo}`, probe with `gh api`, switch accounts if needed, and verify the commit author email. Do not push or open the PR until the probe succeeds.
+   - Record the default branch once, unless step 1 already did. On GitHub, run `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. On GitLab, run `git symbolic-ref --short refs/remotes/origin/HEAD` and drop the `origin/` prefix. Use the literal value as `<default-branch>` in every later step.
 
-3. **Branch** (if needed): If on `main`/`master`/`develop` or the user wants a new branch, create one using the naming rules below. If already on a correctly named branch (with no existing PR per step 1), keep it.
+3. **Branch** (if needed): If on `<default-branch>` (or another long-lived branch such as `develop`) or the user wants a new branch, create one using the naming rules below. If already on a correctly named branch (with no existing PR per step 1), keep it.
 
-4. **Commit**: Stage changes, then record history using the **commit-message-guide** for message text. Keep the branch to **few commits**; see **Commit history** below. Every change that belongs in the PR must end up **committed** on this branch; uncommitted work will not appear on the PR.
+4. **Commit**: Stage changes, then record history using the `commit-message-guide` skill for message text. Keep the branch to few commits; see "Commit history" below. Every change that belongs in the PR must end up committed on this branch; uncommitted work will not appear on the PR.
 
-5. **Pre-push (required)**: Do **not** push to upstream until **every change Git already tracks** (and every new file that should be in the PR) is committed. Run `git status`; if you see unstaged changes, staged changes waiting for a commit, or deletions not yet committed, resolve via amend, fixup, or a new commit (per **Commit history**) until there is nothing left to commit for work that should ship. Untracked files stay out until you intentionally `git add` and commit them.
+5. **Pre-push (required)**: Do not push to upstream until every change Git already tracks (and every new file that should be in the PR) is committed. Run `git status`; if you see unstaged changes, staged changes waiting for a commit, or deletions not yet committed, resolve via amend, fixup, or a new commit (per "Commit history") until there is nothing left to commit for work that should ship. Untracked files stay out until you intentionally `git add` and commit them.
 
-6. **Sync with main**: Fetch remote refs, guard against a dirty working tree, and rebase the branch onto the latest `refs/remotes/origin/main` before pushing. Run each command as a standalone Bash call — do not chain with `&&` or `;`. Pipes are permitted only for data transformation.
+6. **Sync with the default branch**: Fetch remote refs, guard against a dirty working tree, and rebase the branch onto the latest `refs/remotes/origin/<default-branch>` before pushing. Pipes are permitted only for data transformation.
 
    **6a. Fetch remote refs**
 
@@ -96,20 +95,20 @@ The description must be honest: describe what the diff does, not what was planne
 
    If the output is non-empty, stop and tell the user: "Working tree is dirty. Commit or stash your changes before syncing." (At this point in the workflow, changes should already be committed per step 5 — this is a safety net.)
 
-   **6c. Rebase onto `refs/remotes/origin/main`**
+   **6c. Rebase onto `refs/remotes/origin/<default-branch>`**
 
-   `refs/remotes/origin/main` is used instead of the `origin/main` shorthand to avoid resolution ambiguity when a local branch named `main` exists.
+   `refs/remotes/origin/<default-branch>` is used instead of the `origin/<default-branch>` shorthand to avoid resolution ambiguity when a local branch of the same name exists.
 
-   **6c.1** — Run: `git rebase refs/remotes/origin/main`
+   **6c.1** — Run: `git rebase refs/remotes/origin/<default-branch>`
 
-   - If the rebase exits with **zero** → proceed to step 7 (Push).
-   - If the rebase exits **non-zero** → continue to 6c.2.
+   - If the rebase exits with zero → proceed to step 7 (Push).
+   - If the rebase exits non-zero → continue to 6c.2.
 
    **6c.2** — Apply the procedure in `~/.claude/references/conflict-resolution-rebase.md`. In this
-   skill's context, "incoming branch" is the PR's branch and "upstream" is `main`. The reference
+   skill's context, "incoming branch" is the PR's branch and "upstream" is `<default-branch>`. The reference
    handles detection, resolution, and the `git rebase --continue` cycle including all abort and
    round-counter cases. After the procedure completes successfully (the reference reports the rebase
-   is complete), proceed to **6d** (re-validate). If the procedure aborts at any point, propagate
+   is complete), proceed to 6d (re-validate). If the procedure aborts at any point, propagate
    the abort and stop — do not proceed to 6d or push.
 
    **6d. Re-validate if conflicts were resolved**
@@ -118,36 +117,28 @@ The description must be honest: describe what the diff does, not what was planne
 
    If `validate-before-pr` fails on re-run, stop — do not push or open a PR. Report the failures and request fixes.
 
-7. **Push**: `git push -u origin <branch>` (or your remote/branch convention) to upstream. If you **amended or rebased** commits that were **already pushed**, use `git push --force-with-lease` instead of a plain push. The PR compares the default branch to this branch, so **all commits you pushed** are what the PR contains.
+7. **Push**: `git push -u origin <branch>` (or your remote/branch convention) to upstream. If you amended or rebased commits that were already pushed, use `git push --force-with-lease` instead of a plain push. The PR compares the default branch to this branch, so all commits you pushed are what the PR contains.
 
 8. **Open PR (always draft, assign to the user)**:
-   - **GitHub**: `gh pr create --draft --assignee @me --title "..." --body-file -` (body on stdin via heredoc)
-     Use `@me` so the PR is **assigned to the person opening it** (the user’s GitHub account).
+   - **GitHub**: write the body file (see "PR description"), then run `gh pr create --draft --assignee @me --title "..." --body-file <body path>`.
+     Use `@me` so the PR is assigned to the person opening it (the user’s GitHub account).
    - **GitLab**: `glab mr create --draft --assignee @me` (or your login) with the same title/body rules; use the web UI only if you mirror draft + assignee there.
 
 ## Commit history (keep the count small)
 
-**Update existing commits** instead of stacking more, so the PR stays easy to review.
+Update existing commits instead of stacking more, so the PR stays easy to review.
 
-- **`git commit --amend`**: Use when the new work **belongs with the latest commit** (same intent, same type/scope, follow-up edits, typo fixes, small adjustments). Amend updates that commit in place; adjust the message if the title line no longer fits.
-- **New commit**: Add only when the change is **logically separate** or has a **different scope** (`type`/`scope` in the subject) than any commit already on the branch—so history stays one commit per coherent slice of work, not one commit per save.
-- **`git commit --fixup=<commit>`** (and later **`git rebase -i --autosquash <upstream>`**): Use to attach tweaks to an **earlier** commit on the branch without rewriting the message by hand—Git lines up fixups to squash into the right parent. Typical flow: make fixup commits, then rebase onto the branch base with autosquash so fixups fold in.
+- **`git commit --amend`**: Use when the new work belongs with the latest commit (same intent, same type/scope, follow-up edits, typo fixes, small adjustments). Amend updates that commit in place; adjust the message if the title line no longer fits.
+- **New commit**: Add only when the change is logically separate or has a different scope (`type`/`scope` in the subject) than any commit already on the branch—so history stays one commit per coherent slice of work, not one commit per save.
+- **`git commit --fixup=<commit>`** (and later `git -c sequence.editor=: rebase -i --autosquash <base>`): Use to attach tweaks to an earlier commit on the branch without rewriting the message by hand—Git lines up fixups to squash into the right parent. Typical flow: make fixup commits, then rebase onto the branch base with autosquash so fixups fold in. `<base>` is the PR's base branch, as in "Keeping the PR current". `sequence.editor=:` accepts the generated todo list, so no editor opens.
 
-After rewriting history that was already on the remote, push with **`--force-with-lease`** so you do not overwrite others’ work blindly.
+After rewriting history that was already on the remote, push with `--force-with-lease` so you do not overwrite others’ work blindly.
 
 ## PR title (must match Conventional Commits)
 
-Use the **same format as** `commit-message-guide` **first line**:
+Format the title exactly as a commit subject line per `commit-message-guide`: `<type>(<scope>): <subject>`.
 
-```
-<type>(<scope>): <subject>
-```
-
-- **Types**: `feat`, `fix`, `refactor`, `perf`, `style`, `test`, `docs`, `build`, `ci`, `chore`
-- **Scope**: optional; module or area (`api`, `auth`, `ui`, …)
-- **Subject**: imperative, lowercase after the colon, no trailing period, ~50 chars ideal (72 max)
-
-**Default**: Set the PR title to the **subject line of the primary commit** on the branch (the one that best describes the whole change). With a lean history (amend/fixup), this is often a **single** commit; if several commits remain, pick one title that summarizes the branch without contradicting them, or tighten history first.
+**Default**: Set the PR title to the subject line of the primary commit on the branch (the one that best describes the whole change). With a lean history (amend/fixup), this is often a single commit; if several commits remain, pick one title that summarizes the branch without contradicting them, or tighten history first.
 
 Examples:
 
@@ -177,8 +168,8 @@ Structure:
 
 **Description segment** (after `/`):
 
-- Lowercase `a-z`, digits `0-9`, **hyphens** `-` between words
-- For release branches, **dots** are allowed in version segments (e.g. `release/v1.2.0`)
+- Lowercase `a-z`, digits `0-9`, hyphens `-` between words
+- For release branches, dots are allowed in version segments (e.g. `release/v1.2.0`)
 - No underscores, spaces, or consecutive/leading/trailing hyphens or dots
 - Optional ticket id: `feat/jira-123-add-export`
 
@@ -199,7 +190,7 @@ Examples:
 - `chore/update-playwright`
 - `release/v2.0.0`
 
-Optional **team prefix** (only if the repository already uses it): `username/feat/foo` or `team/fix/bar`. Do not invent a prefix unless the project standard requires it.
+Optional team prefix (only if the repository already uses it): `username/feat/foo` or `team/fix/bar`. Do not invent a prefix unless the project standard requires it.
 
 ## PR description
 
@@ -227,21 +218,21 @@ Closes #N
 - **Notes**: include only when there is something to say; never write an empty or "N/A" section.
 - **Post-merge verification**: include only when the change affects something running. The format, the rules, and where the content comes from are in `~/.claude/references/post-merge-verification.md`. Place the section after `## Notes` and before any closing-keyword lines.
 - No headings other than `## Changes`, `## Notes`, and `## Post-merge verification`; no checklists, no tables, no emoji. A trivial PR may be the lead sentence alone.
-- Omit noise: test pass claims, AI attribution, line counts.
-- Pass the body with `--body-file -` and a heredoc rather than inline `--body "..."`, so newlines, backticks, and quotes survive shell quoting.
+- No AI or tool attribution in the title or body. Also omit test pass claims and line counts.
+- **Body file**: write the body with the Write tool to a session-unique file, and pass that file with `--body-file <body path>`. Do not use inline `--body "..."` or a heredoc on stdin. The file keeps newlines, backticks, and quotes intact. The Write tool does not expand shell syntax, so resolve the path parts first, each in its own Bash call: `printf '%s' "$HOME"` for `<home>`, and `date +%Y%m%d-%H%M%S` for `<timestamp>`. The body path is `<home>/.ai-tpk/pr-bodies/<repo>-<timestamp>.md`, where `<repo>` is the repository name. Use the same literal absolute path for the Write call and the `gh` command. Resolve a new timestamp for each body; never reuse a fixed name.
 
 **Closing keywords:** If the task description, session context, or commit messages on this branch contain any GitHub issue-closing keyword (`Closes #N`, `Fixes #N`, `Resolves #N`, including the `Close`/`Closed`/`Fix`/`Fixed`/`Resolve`/`Resolved` variants), append the matching line(s) verbatim to the end of the PR body so GitHub auto-closes the linked issue(s) on merge. Do not invent a closing keyword; only propagate what the upstream context supplied. If the same `Closes #N` keyword appears in multiple sources, emit it only once in the PR body.
 
-**Issue filing is opt-in:** The PR is opened unlinked by default. Never ask whether to file an issue. Only when the user's request explicitly asks for an issue to be opened (e.g. "open a PR and file an issue") does the executing agent file a brand-new issue and link it to this PR. This step runs **after workflow step 7 (Push) has succeeded and immediately before workflow step 8 (Open PR)**, so that an aborted earlier step (e.g., step 6's rebase) cannot orphan a freshly-filed issue.
+**Issue filing is opt-in:** The PR is opened unlinked by default. Never ask whether to file an issue. File a brand-new issue and link it to this PR only when the user's request explicitly asks for one (e.g. "open a PR and file an issue").
 
+- **When it runs:** after workflow step 7 (Push) has succeeded and immediately before workflow step 8 (Open PR). An aborted earlier step (e.g., step 6's rebase) then cannot orphan a freshly filed issue.
 - **Explicit request:** Run the steps in `~/.claude/skills/issue-drafting/SKILL.md` directly. The Dungeon Master overlay does not apply here. Append the `Closes #N` line for the returned issue number to the end of the PR body, verbatim. If an upstream closing keyword already exists, do not file another issue.
 - **No explicit request:** Proceed unchanged — the PR is opened with no linked issue and no closing keyword beyond any upstream-supplied ones.
-- **Mid-flow abort/cancel/decline fallback:** The skill stops in three places: its gh-auth pre-flight (step 1, on a non-zero `gh auth status --active`), its confirmation (step 5, if the user declines or cancels), and the creation step (step 6, on a non-zero script exit). When the skill is invoked from `/open-pr`, treat any of these stops as "return control to `/open-pr` and open the PR with no linked issue and no closing keyword." This applies on the caller side only and does not change the skill. No abort, cancel, decline, or gh-auth failure during the skill run may terminate the PR-opening flow.
 - **Standing guardrail:** filing is limited to a brand-new issue; there is no path to look up, search, or enter an existing issue number.
 
 ## Examples (end-to-end)
 
-After push, open with draft + assignee, e.g. `gh pr create --draft --assignee @me --title "feat(reports): add csv export for quarterly view" --body-file -` with the body in a heredoc.
+After push, write the body file, then open with draft + assignee, e.g. `gh pr create --draft --assignee @me --title "feat(reports): add csv export for quarterly view" --body-file <body path>`.
 
 **Feature**
 
@@ -258,25 +249,10 @@ After push, open with draft + assignee, e.g. `gh pr create --draft --assignee @m
 - Branch: `chore/bump-axios`
 - Commit / PR title: `chore(deps): bump axios to 1.7.x`
 
-## Pre-flight checklist
-
-- [ ] **GitHub account and commit author**: Verified per the account probe in `~/.claude/references/github-auth-probe.md` (extract `{owner}/{repo}`, probe with `gh api`, switch accounts if needed, verify commit author email)
-- [ ] **Branch has no existing PR**: Verified that the current branch has no open or merged PR—if one exists, switched to main, fetched latest, and created a new branch
-- [ ] **Before push**: all tracked changes (and intended new files) are **committed**—`git status` shows nothing that still needs committing for work going into the PR
-- [ ] **Synced with main**: Fetched origin, rebased onto `refs/remotes/origin/main`; if conflicts were resolved, `validate-before-pr` was re-run and passed
-- [ ] History is **compact**: prefer `--amend` / `--fixup` + autosquash; new commits only when scope or topic differs
-- [ ] Branch matches `<prefix>/<description>` and Conventional Branch character rules
-- [ ] PR title is a conventional commit subject line (and matches the main commit when single-commit)
-- [ ] PR body follows the lead + `## Changes` (+ optional `## Notes`, + optional `## Post-merge verification`) shape and adds context, not a file inventory
-- [ ] If the task description or commit history contains a closing keyword (`Closes #N` / `Fixes #N` / `Resolves #N` etc.), the PR body includes the matching line at the end (deduplicated if the same keyword appears in multiple sources)
-- [ ] No issue-filing question was asked; an issue was filed only if the user explicitly requested one, in which case the resulting `Closes #N` was injected into the PR body, and if the inline skill run aborted/cancelled/failed the PR was opened unlinked
-- [ ] PR is opened as a **draft** and **assigned to the user** (`@me` or equivalent)
-- [ ] No AI/tool attribution in title or body
-
 ## After PR Creation
 
 **1. Implementation review**
-The PR is in draft state and not ready to merge. Ruinor code review runs as a mandatory next step; treat PR creation as the beginning of the review phase, not the end of the implementation phase.
+The PR is in draft state and not ready to merge. Treat PR creation as the beginning of the review phase, not the end of the implementation phase. Next, review the PR. In a plain session, run `/review-changes`. When an orchestrating flow opened the PR, its own review phase covers the review.
 
 **2. Acting on reviewer feedback**
 When inline comments or change requests arrive:
@@ -287,4 +263,4 @@ When inline comments or change requests arrive:
 
 ## Relationship to other skills
 
-- **Commits**: Follow **commit-message-guide** for message bodies and footers. It also documents **WIP** and **fixup!** subject lines—pair fixup commits with `git rebase -i --autosquash` to merge them into the target commit.
+- **Commits**: Follow `commit-message-guide` for message bodies and footers. It also documents WIP and `fixup!` subject lines. Pair fixup commits with `git -c sequence.editor=: rebase -i --autosquash <base>` to merge them into the target commit.

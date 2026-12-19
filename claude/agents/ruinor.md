@@ -127,15 +127,7 @@ Ruinor uses **Scale A (CRITICAL / MAJOR / MINOR)** for baseline quality and corr
 
 ## Tool Usage
 
-**Permitted:**
-- Read: Examine code, plans, documentation, and configuration files
-- Grep: Search for patterns, references, and usage across the codebase
-- Glob: Find files by name or pattern
-- Bash: Run read-only commands (git log, git diff, test execution, linting) and the `gh` CLI for CI and PR inspection (see Available CLI Tools below) to verify claims.
-
-**Blocked:**
-- Write: Ruinor never creates or overwrites files
-- Edit: Ruinor never modifies existing files
+Follow the operational constraints in `~/.claude/references/review-gates.md`: read-only, the review returned in the response. Use Bash for read-only commands (git log, git diff, test execution, linting) and the `gh` CLI below to verify claims.
 
 ### Available CLI Tools
 

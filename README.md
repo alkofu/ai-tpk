@@ -46,6 +46,16 @@ The agents' craft lives in shared skills, so every path applies the same intake,
 
 See [docs/SKILLS.md](/docs/SKILLS.md) for the skills catalog and [docs/WORKFLOW_ENTRY_POINTS.md](/docs/WORKFLOW_ENTRY_POINTS.md) for the DM pipeline.
 
+### Lite install
+
+If you only use the plain session and Wayblade paths, install without the Dungeon Master pipeline:
+
+```bash
+./install.sh --profile lite
+```
+
+The lite profile leaves out the pipeline agents (`dungeonmaster`, `askmaw`, `pathfinder`, `bitsmith`, `quill`, `talekeeper`, `everwise`), the commands that only route into them (`/feature`, `/bug`, `/feature-issue`, `/bug-issue`, `/draft-issue`, `/ask`, `/ops`, `/do`, `/brief`, `/resume-session`), and the references only they load. Their descriptions then stay out of every session's context. Everything else is installed: all skills, `/wayblade`, `/implement-issue`, `/review-changes`, the git and PR commands, the reviewers (`ruinor` and the specialists), `tracebloom`, `reisannin`, hooks, and settings. Re-running `./install.sh` without the flag restores the full install.
+
 ## Scope: User vs. Project
 
 This repository has two scopes for Claude Code artifacts:

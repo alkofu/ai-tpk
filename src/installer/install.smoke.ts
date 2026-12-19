@@ -12,6 +12,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { LITE_EXCLUDED_PATHS } from './constants.js';
 
 const repoRoot = fs.realpathSync(
   path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'),
@@ -51,7 +52,11 @@ function repoReferences(entry: string): string[] {
   return found;
 }
 
-test('install.sh installs self-contained artifacts into an empty HOME', () => {
+/** Runs the real install.sh in a throwaway HOME and returns the installed entries. */
+function runInstall(
+  args: string[],
+  check: (home: string, installed: string[]) => void,
+): void {
   for (const bundle of ['dist/installer.js', 'dist/launcher.cjs']) {
     assert.ok(
       fs.existsSync(path.join(repoRoot, bundle)),
@@ -72,15 +77,19 @@ test('install.sh installs self-contained artifacts into an empty HOME', () => {
     fs.writeFileSync(stub, '#!/bin/sh\nexit 1\n');
     fs.chmodSync(stub, 0o755);
 
-    const result = spawnSync('bash', [path.join(repoRoot, 'install.sh')], {
-      cwd: scratch,
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        HOME: home,
-        PATH: `${stubBin}${path.delimiter}${process.env['PATH'] ?? ''}`,
+    const result = spawnSync(
+      'bash',
+      [path.join(repoRoot, 'install.sh'), ...args],
+      {
+        cwd: scratch,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          HOME: home,
+          PATH: `${stubBin}${path.delimiter}${process.env['PATH'] ?? ''}`,
+        },
       },
-    });
+    );
     assert.equal(
       result.status,
       0,
@@ -105,7 +114,54 @@ test('install.sh installs self-contained artifacts into an empty HOME', () => {
       [],
       `installed artifacts refer back to the repository:\n${references.join('\n')}`,
     );
+
+    check(home, installed);
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }
+}
+
+test('install.sh installs self-contained artifacts into an empty HOME', () => {
+  runInstall([], (home) => {
+    for (const rel of LITE_EXCLUDED_PATHS) {
+      assert.ok(
+        fs.existsSync(path.join(home, '.claude', rel)),
+        `the full profile should install ${rel}`,
+      );
+    }
+  });
+});
+
+test('install.sh --profile lite leaves out the DM pipeline and keeps the lite paths', () => {
+  runInstall(['--profile', 'lite'], (home) => {
+    const claude = path.join(home, '.claude');
+    for (const rel of LITE_EXCLUDED_PATHS) {
+      assert.ok(
+        !fs.existsSync(path.join(claude, rel)),
+        `the lite profile should not install ${rel}`,
+      );
+    }
+    // What /wayblade, /implement-issue, and /review-changes need.
+    for (const rel of [
+      'skills/wayblade/SKILL.md',
+      'skills/planning/SKILL.md',
+      'skills/implementation-discipline/SKILL.md',
+      'skills/validate-issue/SKILL.md',
+      'commands/implement-issue.md',
+      'commands/review-changes.md',
+      'commands/open-pr.md',
+      'agents/ruinor.md',
+      'agents/riskmancer.md',
+      'agents/tracebloom.md',
+      'references/review-gates.md',
+      'references/verdict-taxonomy.md',
+      'settings.json',
+      'CLAUDE.md',
+    ]) {
+      assert.ok(
+        fs.existsSync(path.join(claude, rel)),
+        `the lite profile should install ${rel}`,
+      );
+    }
+  });
 });

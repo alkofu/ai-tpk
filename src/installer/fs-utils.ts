@@ -36,13 +36,27 @@ export function backupIfExists(targetPath: string): void {
   fs.renameSync(targetPath, backupPath);
 }
 
-export function installPath(src: string, dest: string): void {
+/**
+ * Copies src to dest after backing up an existing dest. `skip` receives each
+ * source path relative to src (forward slashes, '' for src itself) and leaves
+ * out the entries it returns true for, together with everything beneath them.
+ */
+export function installPath(
+  src: string,
+  dest: string,
+  skip?: (relativePath: string) => boolean,
+): void {
   backupIfExists(dest);
 
   console.log(c.green(`Copying: ${src} -> ${dest}`));
   fs.cpSync(src, dest, {
     recursive: true,
-    filter: (source) => !TEST_FILE_PATTERN.test(path.basename(source)),
+    filter: (source) => {
+      if (TEST_FILE_PATTERN.test(path.basename(source))) return false;
+      if (skip === undefined) return true;
+      const relative = path.relative(src, source).split(path.sep).join('/');
+      return !skip(relative);
+    },
   });
 }
 

@@ -15,12 +15,49 @@ afterEach(() => {
 describe('parseArgs', () => {
   it('returns without error when no args given', () => {
     const result = parseArgs([]);
-    assert.deepStrictEqual(result, { targetAgent: 'claude' });
+    assert.deepStrictEqual(result, { targetAgent: 'claude', profile: 'full' });
   });
 
   it("returns targetAgent: 'claude' when --target-agent claude is passed", () => {
     const result = parseArgs(['--target-agent', 'claude']);
-    assert.deepStrictEqual(result, { targetAgent: 'claude' });
+    assert.deepStrictEqual(result, { targetAgent: 'claude', profile: 'full' });
+  });
+
+  it("returns profile: 'lite' when --profile lite is passed", () => {
+    const result = parseArgs(['--profile', 'lite']);
+    assert.deepStrictEqual(result, { targetAgent: 'claude', profile: 'lite' });
+  });
+
+  it('exits 1 when --profile is missing a value', () => {
+    mock.method(process, 'exit', (code: number) => {
+      throw new ExitSentinel(code);
+    });
+    const calls: string[] = [];
+    mock.method(process.stderr, 'write', (chunk: string) => {
+      calls.push(chunk);
+      return true;
+    });
+    assert.throws(
+      () => parseArgs(['--profile']),
+      (err: unknown) => err instanceof ExitSentinel && err.code === 1,
+    );
+    assert.ok(calls.some((c) => c.includes('--profile requires a value')));
+  });
+
+  it('exits 1 when --profile has an unknown value', () => {
+    mock.method(process, 'exit', (code: number) => {
+      throw new ExitSentinel(code);
+    });
+    const calls: string[] = [];
+    mock.method(process.stderr, 'write', (chunk: string) => {
+      calls.push(chunk);
+      return true;
+    });
+    assert.throws(
+      () => parseArgs(['--profile', 'tiny']),
+      (err: unknown) => err instanceof ExitSentinel && err.code === 1,
+    );
+    assert.ok(calls.some((c) => c.includes("Invalid --profile value 'tiny'")));
   });
 
   it('exits 1 when --target-agent is missing a value', () => {

@@ -4,11 +4,17 @@ import * as os from 'node:os';
 import { c } from './colors.js';
 import { installPath } from './fs-utils.js';
 import { installMergedJson } from './settings.js';
-import { CLAUDE_WHITELIST_DIRS, CLAUDE_WHITELIST_FILES } from './constants.js';
+import {
+  CLAUDE_WHITELIST_DIRS,
+  CLAUDE_WHITELIST_FILES,
+  LITE_EXCLUDED_PATHS,
+  type InstallProfile,
+} from './constants.js';
 
 export function installClaudeWhitelist(
   scriptDir: string,
   destRoot: string = os.homedir(),
+  profile: InstallProfile = 'full',
 ): void {
   const claudeSrc = path.join(scriptDir, 'claude');
 
@@ -70,7 +76,13 @@ export function installClaudeWhitelist(
     try {
       const subStat = fs.statSync(subSrc);
       if (subStat.isDirectory()) {
-        installPath(subSrc, path.join(dotClaudePath, name));
+        installPath(
+          subSrc,
+          path.join(dotClaudePath, name),
+          profile === 'lite'
+            ? (relative) => LITE_EXCLUDED_PATHS.includes(`${name}/${relative}`)
+            : undefined,
+        );
       } else {
         console.log(
           c.yellow(`Skipping claude/${name}/ (not found in repository)`),

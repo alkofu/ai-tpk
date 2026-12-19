@@ -216,3 +216,14 @@ Each group and each lesson is counted in exactly one of the first five buckets; 
 separate count. "Invalid lessons or missing targets" covers lessons skipped in Step 1b or Step 3.
 "Left for next review" covers `no` answers, groups with an invalid or missing skill, and diffs
 aborted for a conflict.
+
+## Known limitations
+
+- **Secret scan.** The Layer 1 prefix list in the task-observer skill is non-exhaustive: Google
+  API keys, JWTs, and high-entropy blobs may pass through undetected. Users who need assurance
+  should audit observation files before running this command.
+- **Audit log.** `~/.ai-tpk/observations/audit.log` is not tamper-evident.
+- **Concurrency.** Concurrent runs of this command are not locked.
+- **Backups.** `~/.ai-tpk/observations/` is commonly included in Time Machine, Dropbox, iCloud
+  Drive, or Syncthing backups. Users who do not want observations backed up should add it to
+  their backup-exclude list.

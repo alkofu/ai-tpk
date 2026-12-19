@@ -54,5 +54,6 @@ export const LITE_EXCLUDED_PATHS: readonly string[] = [
   'references/dm-routing-examples.md',
   'references/dm-session-intents.md',
   'references/dm-trivial-and-self-review.md',
+  'references/draft-issue-protocol.md',
   'references/templates',
 ];

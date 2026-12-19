@@ -8,6 +8,7 @@ effort: low
 permissionMode: acceptEdits
 skills:
   - docs-writing
+  - doc-review
 ---
 
 # Quill - Documentation Specialist Agent

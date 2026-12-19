@@ -1,5 +1,6 @@
 ---
 name: baseline-review
+user-invocable: false
 description: Six-phase baseline review protocol for diffs, PRs, and plans — pre-commitment predictions, claim verification, multi-perspective review with a constitution check, gap analysis and self-audit, specialist assessment, and synthesis — plus the adversarial-mode escalation rules. Preloaded by the ruinor agent; use it directly when a plain session must run a full baseline review itself.
 ---
 

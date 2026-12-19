@@ -1,5 +1,6 @@
 ---
 name: commit-message-guide
+user-invocable: false
 description: Guide for creating well-structured conventional commits. Use when creating git commits, drafting commit messages, or reviewing commit message quality.
 ---
 

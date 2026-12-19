@@ -1,5 +1,6 @@
 ---
 name: bash-code-quality
+user-invocable: false
 description: >
   Defensive coding standards for bash scripts authored as deliverables. Apply when
   writing or editing any `.sh` file or a script whose first line is a bash shebang

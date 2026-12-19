@@ -1,5 +1,6 @@
 ---
 name: file-organization
+user-invocable: false
 description: Guide for sensible file and module organization. Use when designing file structure for a new feature, deciding whether to split or merge files, refactoring a large file, evaluating whether a new file is justified, deciding whether to create a new directory, choosing where test files should live, or naming a new directory.
 ---
 

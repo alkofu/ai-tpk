@@ -1,5 +1,6 @@
 ---
 name: security-checklist
+user-invocable: false
 description: Security review checklist covering OWASP Top 10, secrets exposure, dependency audit, authentication and authorization, cryptography, and race conditions. Use when reviewing a diff, PR, or plan for security issues, or when checking your own work on auth, crypto, payments, PII, or external integrations. Pairs with the code-review skill for the findings format.
 ---
 

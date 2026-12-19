@@ -1,5 +1,6 @@
 ---
 name: issue-drafting
+user-invocable: false
 description: Draft a GitHub issue from a short feature description in the action-item.md format, confirm it with the user, and file it with gh through draft-issue-create.sh. Use when the user asks to draft, file, or create a GitHub issue for a feature or task, or when another command needs a linked issue filed before its work starts.
 ---
 

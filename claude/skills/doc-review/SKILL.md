@@ -1,5 +1,6 @@
 ---
 name: doc-review
+user-invocable: false
 description: Methodology for detecting documentation gaps in a codebase, used during gap-analysis phases to produce a structured, severity-tiered list of missing or inaccurate user-facing documentation.
 ---
 

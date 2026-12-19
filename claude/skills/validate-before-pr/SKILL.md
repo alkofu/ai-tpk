@@ -1,5 +1,6 @@
 ---
 name: validate-before-pr
+user-invocable: false
 description: REQUIRED before opening any pull request. Always invoke when about to open a PR, create a merge request, push for review, or run pre-PR checks. Runs lint and format checks as a gate before PR creation. Trigger when the user asks to open a PR or merge request, asks to push for review, mentions pre-PR validation, or calls the open-pull-request skill. Applies to all PR creation regardless of repository or context.
 ---
 

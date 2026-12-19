@@ -1,5 +1,6 @@
 ---
 name: open-pull-request
+user-invocable: false
 description: REQUIRED for all pull requests. Always use when opening PRs, creating merge requests, or executing gh pr create / glab mr create commands. Enforces conventional branch names, conventional-commit PR titles, one job per PR, gh stack for multiple PRs, and keeping open PRs' titles and descriptions current. Triggers when the user asks to open or create a PR or MR, mentions pushing and opening a PR, references gh, glab or gh stack commands, discusses pull request workflow, or pushes new commits to a branch that already has an open PR. Applies to all PR creation regardless of repository or context.
 ---
 

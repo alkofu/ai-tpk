@@ -1,5 +1,6 @@
 ---
 name: facts-checklist
+user-invocable: false
 description: Factual validation checklist for claims about external systems (config keys, env vars, CLI flags, API signatures, version compatibility, library behavior) verified against official documentation. Use when a plan or diff depends on specific third-party behavior, versions, or migration steps, and the claims need checking before they ship.
 ---
 

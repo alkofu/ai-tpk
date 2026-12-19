@@ -1,6 +1,6 @@
 ---
 name: draft-issue
-description: Draft a GitHub issue from a short feature description in the action-item.md format, confirm it with the user, and file it with gh through draft-issue-create.sh. Works in any session (plain Claude Code, lite install, or Dungeon Master). Use when the user asks to draft, file, or create a GitHub issue for a feature or task, or when another command needs a linked issue filed before its work starts.
+description: Draft a GitHub issue from a short feature description in the action-item.md format, confirm it with the user, and file it with gh through draft-issue-create.sh. Use when the user asks to draft, file, or create a GitHub issue for a feature or task, or when another command needs a linked issue filed before its work starts.
 ---
 
 # Draft Issue
@@ -48,8 +48,6 @@ Use the `action-item.md` structure (canonical source: `.github/ISSUE_TEMPLATE/ac
 **Assumptions carried forward**
 
 {bullets for constraints and preferences the implementer should treat as settled; if none, "- None stated."}
-
-**User's original request ($ARGUMENTS), verbatim:** {the user's description, verbatim}
 
 ## Acceptance criteria
 

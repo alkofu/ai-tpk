@@ -15,9 +15,8 @@ description: >
 ## Purpose
 
 This skill captures small, structured observations during a session so that recurring friction
-surfaces during a later review and can be turned into skill improvements. It does **not** modify
-skills directly — that happens in the `/review-observations` workflow, with explicit user approval
-on a literal diff.
+surfaces during a later review and can be turned into skill improvements. Pending observations
+are processed by `/review-observations`; do not edit skills from this skill.
 
 ## When to log
 
@@ -49,35 +48,29 @@ file — secrets, personal information, internal project details, customer data,
 codenames — ask the user before writing it. The mechanical block above does not catch
 everything; this rule is the catch-all.
 
-**Known security limitations.** Layer 1's prefix list is non-exhaustive: Google API keys,
-JWTs, and high-entropy blobs may pass through undetected. The audit log is not tamper-evident.
-Concurrent `/review-observations` sessions are not locked. Audit observation files before
-running `/review-observations` if this matters to you.
-
-**Sync/backup note.** `~/.ai-tpk/observations/` is commonly included in Time Machine, Dropbox,
-iCloud Drive, or Syncthing backups. Add it to your backup-exclude list if you care about this.
-
 ## Where to write
 
-Write each observation to `~/.ai-tpk/observations/YYYY-MM-DD-HHMMSS-<pid>-<slug>.md`. The
-wall-clock timestamp orders observations; the `<pid>` (the writer's process id) satisfies the
-session-isolation invariant by ensuring two parallel sessions cannot collide even within the
-same second.
+Write each observation to `~/.ai-tpk/observations/YYYY-MM-DD-HHMMSS-<rand>-<slug>.md`. The
+wall-clock timestamp orders observations; `<rand>` is a random decimal number that keeps two
+parallel sessions from colliding even within the same second.
 
-Shell derivation:
-- Timestamp: `date +%Y-%m-%d-%H%M%S`
-- PID: `$$`
-- Slug: a short kebab-case noun phrase you generate
+Derive the parts:
+
+- Timestamp: run `date +%Y-%m-%d-%H%M%S` as its own Bash call.
+- Rand: run `od -An -N4 -tu4 /dev/random` as a separate Bash call and use the printed digits
+  without the leading spaces. The value must be digits only, because `/review-observations`
+  and the session-start count match the filename against `-[0-9]+-` at this position.
+- Slug: a short kebab-case noun phrase you generate.
 
 **Slug constraint.** The slug must match `[a-z0-9-]{1,40}` — lowercase ASCII letters, digits,
 and hyphens only. No slashes, no `..`, no spaces, no shell metacharacters. Sanitize before
 writing if needed.
 
-**Write protocol.** Write to `~/.ai-tpk/observations/.tmp-$$-<slug>` first, then `mv` to the
-final filename. This guarantees readers never see a half-written file.
-
-**Directory bootstrap.** If `~/.ai-tpk/observations/` does not yet exist, run
-`mkdir -p ~/.ai-tpk/observations` before writing.
+**Write protocol.** Use the literal values printed by the two calls above; no shell variables
+or substitutions. Use the Write tool to write the observation to
+`~/.ai-tpk/observations/.tmp-<rand>-<slug>`. The Write tool creates the directory if it does not
+exist. Then, in a separate Bash call, `mv` that literal path to the final filename. Readers skip
+`.tmp-*` files, so they never see a half-written observation.
 
 **Size cap.** Keep the observation body under ~2 KB. If you have more to say, you are choosing
 the wrong granularity — split into multiple narrower observations or defer.
@@ -102,15 +95,6 @@ proposed_fix: <one short paragraph, or "unclear — flag for discussion">
 
 Five fields total, all in frontmatter. This gives the slash command a single parsing approach.
 Anything outside the frontmatter is ignored.
-
-## Reviewing observations
-
-When you're ready to turn observations into skill improvements, run `/review-observations`.
-That command groups observations by affected skill, proposes concrete edits as literal unified
-diffs, and waits for your approval before changing anything. Pending observations stay until
-you run the command. At session start, a message reports how many observations and open
-lessons are waiting and which skills have reached three observations, the point at which the
-command offers to file a GitHub issue.
 
 ## Optional reference
 

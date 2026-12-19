@@ -40,7 +40,6 @@ export const LITE_EXCLUDED_PATHS: readonly string[] = [
   'commands/bug.md',
   'commands/bug-issue.md',
   'commands/do.md',
-  'commands/draft-issue.md',
   'commands/feature.md',
   'commands/feature-issue.md',
   'commands/ops.md',

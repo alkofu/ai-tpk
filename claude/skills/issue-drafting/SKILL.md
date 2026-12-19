@@ -29,7 +29,7 @@ If load-bearing gaps remain (the goal is unclear, the scope is undefined, or the
 
 ## 3. Synthesize the issue body
 
-Use the `action-item.md` structure (canonical source: `.github/ISSUE_TEMPLATE/action-item.md` in the repository, when present). Render these headers exactly, with this casing:
+If the target repository has `.github/ISSUE_TEMPLATE/action-item.md`, use its headers in its order. Otherwise use the structure below, and render its headers exactly, with this casing:
 
 ```
 ## Summary
@@ -54,6 +54,10 @@ Use the `action-item.md` structure (canonical source: `.github/ISSUE_TEMPLATE/ac
 
 - [ ] {one bullet per success criterion}
 
+## Related links
+
+- {one bullet per file, prior issue, PR, or doc the description or answers referenced}
+
 ## Open questions
 
 - {one bullet per unresolved question}
@@ -61,6 +65,7 @@ Use the `action-item.md` structure (canonical source: `.github/ISSUE_TEMPLATE/ac
 
 Rules:
 - If no acceptance criteria were established, emit one placeholder bullet: `- [ ] Acceptance criteria to be determined during planning.`
+- If there are no related links, omit the `## Related links` header entirely.
 - If there are no open questions, omit the `## Open questions` header entirely. Do not emit an empty header.
 - Do not add a `Closes #N` line. An issue cannot reference its own number. The closing keyword belongs in the PR that implements it.
 

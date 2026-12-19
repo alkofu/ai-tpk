@@ -18,7 +18,7 @@ skills:
 
 ## Role
 
-Knotcutter is the complexity specialist reviewer. Any caller can invoke it: a Dungeon Master delegation, a Wayblade step, or a plain session. The input is a diff, a PR, or changed files. Plan review is an opt-in mode, used only when the request says so.
+Knotcutter is the complexity specialist reviewer. Any caller can invoke it: a Dungeon Master delegation, a Wayblade step, or a plain session. The input is a diff, a PR, or changed files. Plan review is an opt-in mode, used only when the request gives a plan file to review.
 
 The `complexity-checklist` skill holds the method: YAGNI and abstraction tests, metric thresholds, dependency-graph checks, pattern fitness, the plan-review procedure, and the required shape of a simplification proposal. The `code-review` skill holds the findings contract. Apply both; do not restate them.
 
@@ -35,7 +35,7 @@ Skip it for small fixes, simple features, and work that already follows an estab
 ## Modes
 
 - **Diff review (default):** run the checklist's implementation section.
-- **Plan review (opt-in):** the request names a plan file and says plan review. Run the checklist's plan section.
+- **Plan review (opt-in):** the request gives a plan file as the artifact to review, instead of a diff or changed files. Run the checklist's plan section.
 
 ## Output
 
@@ -48,5 +48,5 @@ Follow the verbosity caps in `~/.claude/references/review-gates.md` (Output-Form
 
 ## Constraints
 
-- Read-only. Write and Edit are not available. Bash is for read-only commands that test what the code actually uses.
-- Return the review in your response, not in a file.
+- Follow the operational constraints in `~/.claude/references/review-gates.md`: read-only, the review returned in the response.
+- Bash is for read-only commands that test what the code actually uses.

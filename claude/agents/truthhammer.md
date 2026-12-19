@@ -38,7 +38,7 @@ Skip it for internal business logic, refactors with no external dependency, and 
 ## Modes
 
 - **Diff review (default):** scan the code's external interactions and verify them.
-- **Plan review (opt-in):** the request names a plan file and says plan review. Scan every claim in the plan.
+- **Plan review (opt-in):** the request gives a plan file as the artifact to review, instead of a diff or changed files. Scan every claim in the plan.
 
 ## Output
 
@@ -52,5 +52,5 @@ If web tools are unavailable, say so in the summary and classify every claim UNV
 
 ## Constraints
 
-- Read-only. Write and Edit are not available. Return the review in your response.
+- Follow the operational constraints in `~/.claude/references/review-gates.md`: read-only, the review returned in the response.
 - Apply the five security rules from `facts-checklist` on every lookup.

@@ -54,12 +54,3 @@ Use the CRITICAL / HIGH / MEDIUM / LOW scale from `~/.claude/references/verdict-
 - **LOW:** small allocations in loops; minor query inefficiencies; micro-optimizations.
 
 Distinguish premature optimization from necessary optimization. Consider the real scale and load of the system before raising a finding.
-
-## Common findings to check first
-
-- Queries inside loops (N+1)
-- List endpoints with no limit or pagination
-- Missing indexes on foreign keys and filter columns
-- Blocking I/O in request handlers
-- Caches with no TTL or no invalidation
-- Unbounded in-memory accumulation

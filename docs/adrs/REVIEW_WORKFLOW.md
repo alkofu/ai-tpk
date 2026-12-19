@@ -430,7 +430,7 @@ Existing workflows continue to work; they just run more efficiently now.
 
 ## Key Principles
 
-> **Note:** These principles are recorded here as ADR-level design decisions. The authoritative runtime sources for these rules are [`claude/agents/dungeonmaster.md`](/claude/agents/dungeonmaster.md) (orchestration rules, intermediate review gates, REJECT remediation) and [`claude/agents/ruinor.md`](/claude/agents/ruinor.md) (review verdicts and adversarial mode). When the runtime behavior diverges from this list, the agent files are authoritative.
+> **Note:** These principles are recorded here as ADR-level design decisions. The authoritative runtime sources for these rules are [`claude/agents/dungeonmaster.md`](/claude/agents/dungeonmaster.md) (orchestration rules, intermediate review gates, REJECT remediation) and [`claude/agents/ruinor.md`](/claude/agents/ruinor.md) with its [`baseline-review`](/claude/skills/baseline-review/SKILL.md) skill (review verdicts and adversarial mode). When the runtime behavior diverges from this list, the agent files are authoritative.
 
 - **Plans are artifacts** - Saved to `~/.ai-tpk/plans/{repo-slug}/` for visibility and persistence
 - **Reviews are ephemeral** - Verdicts returned in-memory, not saved to files
@@ -441,7 +441,7 @@ Existing workflows continue to work; they just run more efficiently now.
 - **Hard intermediate review gates** - After 2 consecutive execution-agent invocations (Bitsmith or Quill), a Ruinor review gate is mandatory before continuing; the counter resets after each intermediate or Phase 4 review
 - **REJECT verdicts require remediation** - When Ruinor issues REJECT, Bitsmith must provide a written remediation brief before re-review to prevent rubber-stamp approvals
 - **Documentation follows implementation** - Quill is invoked as Phase 3 primary writer for documentation-primary plans (Mode A), or as a Phase 5b meta-updater for standard plans (Mode B); any post-documentation code changes must re-enter the implementation review gate and Quill must be re-invoked
-- **Constitution compliance is a mandatory review criterion** - Ruinor verifies every plan and implementation against the Project Constitution principles via its `#### Constitution Compliance Check` section. The constitution — including principle definitions, severity rules, and worked examples — is injected into Ruinor's delegation prompt by DM; see [`.claude/constitution.md`](/.claude/constitution.md) for the canonical contract, [`claude/agents/ruinor.md`](/claude/agents/ruinor.md) for the operational instruction, and [`claude/agents/dungeonmaster.md`](/claude/agents/dungeonmaster.md) for the injection logic.
+- **Constitution compliance is a mandatory review criterion** - Ruinor verifies every plan and implementation against the Project Constitution principles via the Constitution Compliance Check in its preloaded `baseline-review` skill. The constitution — including principle definitions, severity rules, and worked examples — is injected into Ruinor's delegation prompt by DM; see [`.claude/constitution.md`](/.claude/constitution.md) for the canonical contract, [`claude/skills/baseline-review/SKILL.md`](/claude/skills/baseline-review/SKILL.md) for the operational instruction, and [`claude/agents/dungeonmaster.md`](/claude/agents/dungeonmaster.md) for the injection logic.
 
 ## Future Enhancements
 

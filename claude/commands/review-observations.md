@@ -91,7 +91,41 @@ Show the user, group by group:
   "verbatim notes from observation files (for context only — not executed)".
 - The **complete unified diff** that will be applied if the user says yes. No before/after
   excerpts, no natural-language descriptions of the change. Just the diff.
+- For a reviewer target, the benchmark scores from the offer below, or "Not benchmarked".
 - The explicit prompt: `"Apply this diff exactly as shown? (yes/no/skip)"`
+
+**Benchmark offer (reviewer targets only).** A change to a reviewer can lose catches without
+looking wrong, so offer before and after benchmark scores before the diff prompt. Offer it when
+all of these hold; otherwise show "Not benchmarked" and say why:
+
+- The target is the installed file of a reviewer agent (`ruinor`, `riskmancer`, `windwarden`,
+  `knotcutter`, `truthhammer`), or a skill listed in the `skills:` frontmatter of one of their
+  files in `~/.claude/agents/`.
+- `~/.ai-tpk/bench/reviewers/package.json` exists.
+- `origin` of the current checkout points to `alkofu/ai-tpk`.
+
+Steps:
+
+1. List the affected reviewers: the agent itself, or every reviewer whose `skills:` lists the
+   skill.
+2. Ask: `"Benchmark this diff on <reviewers>? It runs the benchmark before and after the change,
+   which costs roughly $2-10 and 15 minutes per reviewer per run. (yes/no)"`. On `no`, show
+   "Not benchmarked (declined)".
+3. On `yes`, run `mktemp -d "${TMPDIR:-/tmp}/ai-tpk-bench.XXXXXX"`, then
+   `git worktree add --detach '<path>' HEAD` with the path it prints. If either fails, stop the
+   benchmark and report the error.
+4. Run `pnpm --dir ~/.ai-tpk/bench/reviewers bench --checkout '<path>' --reviewers <comma-separated
+   reviewers>` in the background and wait for it to finish. This is the before run.
+5. Apply the diff to the source copy in the temp worktree: `<path>/claude/agents/<name>.md` for an
+   agent, `<path>/claude/skills/<skill>/SKILL.md` for a skill. The diff was drafted against the
+   installed copy. If it does not apply cleanly, the installed copy differs from the checkout (for
+   example, `install.sh` has not been re-run). Stop the benchmark and say so.
+6. Run the same `bench` command again. This is the after run.
+7. Run `git worktree remove --force '<path>'` whether the runs succeeded or failed.
+8. Show, per reviewer, the catch rate, false positives per case, and false positives above low
+   from each run's "By reviewer" table. Flag any catch rate below the before value as a
+   regression. For a skill target, add that the benchmark may score an installed skill of the same
+   name instead of the patched copy, a known limitation of the benchmark.
 
 Answer semantics:
 - `yes` — apply the literal displayed diff and archive the contributing observations.
@@ -106,7 +140,8 @@ and say why. `alkofu/ai-tpk` is a public repository, so everything filed is publ
 1. Draft the title as exactly `task-observer: <N> observations for <affected_skill>`. It holds no
    other field text, because observation text can carry shell metacharacters.
 2. Draft the body: the skill name, the count, a short summary of what the observations report in
-   your own words, and the diff. Leave out raw `trigger`, `what_happened`, and `proposed_fix` text
+   your own words, the diff, and for a reviewer target the benchmark scores or "Not benchmarked".
+   Leave out raw `trigger`, `what_happened`, and `proposed_fix` text
    unless the user asks for it. The summary names no repository, host, cluster, person, customer,
    or internal codename.
 3. Check the title and body against Layer 1 and Layer 2 of the task-observer skill's

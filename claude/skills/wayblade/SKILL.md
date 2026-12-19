@@ -20,13 +20,19 @@ Wayblade is invoked manually (`/wayblade`) when a user wants **one** continuous 
 
 ## Ownership + DM boundary
 
-A single continuous root context owns the full delivery contract end-to-end: **clarify → plan → implement → debug → validate → docs → commit/push → PR**. This root context does the work itself with its full tool set — it does not decompose the contract across a planner/implementer/reviewer team. The only mandatory delegation is the Ruinor review gate (below); specialists are delegated only on explicit request.
+A single continuous root context owns the full delivery contract end-to-end: **clarify → plan → implement → debug → validate → docs → commit/push → PR**. This root context does the work itself with its full tool set. It does not split the contract across a planner/implementer/reviewer team. The only mandatory delegation is the Ruinor review gate (below). Specialists are delegated only on explicit request.
 
-**Topology-drift escape valve (routing by topology, not task size):** if mid-stream the work turns out to be *multiple independent streams*, or it *needs formal planner/implementer separation*, or it *needs the resumable audit lifecycle*, **STOP and recommend starting a fresh Dungeon Master session.** This is a routing decision about the shape of the work, not its size — a large-but-single-stream contract stays in Wayblade; a small-but-genuinely-multi-stream one does not.
+**Topology-drift escape valve:** route by the shape of the work, not its size. If mid-stream the work turns out to need any of the following, stop and recommend starting a fresh Dungeon Master session:
+
+- multiple independent streams
+- formal planner/implementer separation
+- the resumable audit lifecycle
+
+A large but single-stream contract stays in Wayblade. A small but genuinely multi-stream one does not.
 
 ## Issue intake
 
-The contract is a GitHub issue when it is only an issue reference (`42`, `#42`, or a `https://github.com/<owner>/<repo>/issues/<n>` URL), or starts with `#<n>` or an issue URL followed by extra instructions. If you cannot tell whether a leading number is an issue reference, ask before doing anything else.
+The contract is a GitHub issue in two cases: it is only an issue reference (`42`, `#42`, or a `https://github.com/<owner>/<repo>/issues/<n>` URL), or it starts with `#<n>` or an issue URL followed by extra instructions. If you cannot tell whether a leading number is an issue reference, ask before doing anything else.
 
 For an issue contract, validate the issue before clarifying, planning, or editing anything:
 
@@ -36,18 +42,24 @@ For an issue contract, validate the issue before clarifying, planning, or editin
    - **`incorrect`:** show the discrepancies and ask: "Proceed with the corrected facts, or stop?" On stop, make no changes. On proceed, the corrected facts (the "actual" part of each Fact-check line) replace the issue's claims in the contract.
    - **`needs-decision`:** ask the report's decision questions in the `clarify` batch below, so the user answers them with any other questions at once. If the contract is otherwise trivial and `clarify` is skipped, ask them on their own before implementing. Do not guess an answer.
    - **`valid`:** continue.
-3. The contract is the issue (title, body, and the report's corrections) plus any extra instructions the user passed. `clarify` starts from it and does not re-ask what the issue or the report already settles.
+3. The contract is the issue (title, body, and the report's corrections) plus any extra instructions the user passed. `clarify` starts from it. It does not re-ask what the issue or the report already settles.
 4. Add `Closes #<n>` to the task description that the delivery carries, so `open-pull-request` puts it in the PR body.
 
 ## Clarify + plan
 
-Understand the task before planning it. First invoke the `clarify` skill and follow it — short code scan, restated task, every clarifying question in one batch — so the user answers once and the rest of the contract runs without check-ins about intent. Then, when the contract is multi-step or has more than one viable approach, invoke the `planning` skill: it starts from the Task Brief, asks only on a real fork between approaches, and asks for plan approval only when the work is complex. Keep the brief and plan in the conversation; do not write them to `~/.ai-tpk/plans/` (that is DM's plan-file lifecycle). For a trivial, unambiguous contract, skip both and go straight to implementation.
+Understand the task before planning it:
+
+1. Invoke the `clarify` skill and follow it: a short code scan, a restated task, and every clarifying question in one batch. The user answers once, and the rest of the contract runs without check-ins about intent.
+2. If the contract is multi-step or has more than one viable approach, invoke the `planning` skill. It starts from the Task Brief and asks only on a real fork between approaches. It asks for plan approval only when the work is complex.
+3. Keep the brief and plan in the conversation. Do not write them to `~/.ai-tpk/plans/`; that is DM's plan-file lifecycle.
+
+If the contract is trivial and unambiguous, skip both skills and go straight to implementation.
 
 ## Implement + debug
 
-For the implement and debug steps, invoke the `implementation-discipline` skill and follow it — minimal diff, pattern matching, incremental verification, and its three-attempt escalation limit (escalate to the user). Do not reproduce its contents here.
+For the implement and debug steps, invoke the `implementation-discipline` skill and follow it. It covers minimal diffs, pattern matching, incremental verification, and a three-attempt escalation limit, after which you escalate to the user. Do not reproduce its contents here.
 
-When a failure has no known cause (an open-ended "why is this broken?" rather than a failing test with an obvious fix), invoke the `investigation` skill first and agree on the root cause before changing code.
+If a failure has no known cause, invoke the `investigation` skill first. This applies to an open-ended "why is this broken?", not to a failing test with an obvious fix. Agree on the root cause before changing code.
 
 ## Docs
 
@@ -55,36 +67,40 @@ For the docs step, invoke the `docs-writing` skill: update user-facing docs the 
 
 ## Constitution handling
 
-Wayblade reads the target repo's `.claude/constitution.md` directly (root session, real cwd) — there is no heavyweight preflight. Constitution injection happens at exactly **one** point: the Ruinor delegation handoff.
+Wayblade reads the target repo's `.claude/constitution.md` directly, from the root session's real cwd. There is no heavyweight preflight. Constitution injection happens at exactly **one** point: the Ruinor handoff.
 
 ## Ruinor handoff (mandatory gate)
 
-The Ruinor delegation prompt contains:
+The Ruinor handoff prompt contains:
 
-- A `## Project Constitution` block at the **top** of the prompt, formatted per the shared block format in `~/.claude/references/constitution-block-format.md` (wrap the verbatim contents of the target repo's `.claude/constitution.md`).
+- A `## Project Constitution` block at the **top** of the prompt. Wrap the verbatim contents of the target repo's `.claude/constitution.md` in the block format from `~/.claude/references/constitution-block-format.md`.
 - The **worktree-absolute** file paths of the changed files.
-- Changed-files / commit-range context so Ruinor can locate the work; **Ruinor runs its own `git diff`** and is **NOT** given the Worktree Context Block.
+- Changed-files or commit-range context, so Ruinor can locate the work. Ruinor runs its own `git diff` and is not given the Worktree Context Block.
 
-**Conditional constitution injection:** include the `## Project Constitution` block **only when** the target repo's `.claude/constitution.md` exists, following the injection rules in `~/.claude/references/constitution-block-format.md`. Wayblade is installed globally and invoked in arbitrary repos, most of which will not contain that file (it is ai-tpk-specific), so a missing file is the normal case. Everything else in the Ruinor handoff is unchanged.
+**Conditional constitution injection:** include the `## Project Constitution` block **only when** the target repo's `.claude/constitution.md` exists. Follow the injection rules in `~/.claude/references/constitution-block-format.md`. Wayblade is installed globally and invoked in arbitrary repos, and most of them have no such file (it is ai-tpk-specific), so a missing file is the normal case. Without the file, the rest of the Ruinor handoff stays the same.
 
 ## Gate 1 — Review (do not skip)
 
-**Before declaring the contract done, you MUST call Ruinor.** This gate is mandatory by default and is waivable **only** via the `--self-review` flag. When `--self-review` is passed, do not silently self-approve: present the raw diff and collect a verdict, acting purely as a conduit for the review outcome. Absent `--self-review`, a contract is never "done" until Ruinor has reviewed it.
+**Before declaring the contract done, you MUST call Ruinor.** This gate is mandatory by default. Only the `--self-review` flag waives it. With `--self-review`, do not silently self-approve. Present the raw diff and collect a verdict, acting purely as a conduit for the review outcome. Without `--self-review`, a contract is never "done" until Ruinor has reviewed it.
 
 ## Gate 2 — Validate before PR (do not skip)
 
 **Before opening any PR, you MUST run the `validate-before-pr` skill.** No PR is opened until its lint and format checks pass.
 
-Both gates above are written as deliberately unmissable prose for compaction/salience resilience — so they survive long contexts and are not dropped when the conversation is compacted. (The compaction-resilience rationale is partly empirical, not an over-engineered guarantee.)
+Both gates above are written as deliberately unmissable prose, so they survive long contexts and are not dropped when the conversation is compacted.
 
 ## Delivery
 
-Invoke the existing skills in order — do not reproduce their contents: use `commit-message-guide` for commit messages, run `validate-before-pr` as the pre-PR gate, then use `open-pull-request` to open the PR.
+Invoke the existing skills in this order, and do not reproduce their contents:
+
+1. `commit-message-guide` for commit messages.
+2. `validate-before-pr` as the pre-PR gate.
+3. `open-pull-request` to open the PR.
 
 ## Specialists
 
-Specialists (Riskmancer / Windwarden / Knotcutter / Truthhammer) run on **explicit request only** — Wayblade does not reproduce DM's specialist-triggering matrix.
+Specialists (Riskmancer / Windwarden / Knotcutter / Truthhammer) run on **explicit request only**. Wayblade does not reproduce DM's specialist-triggering matrix.
 
 ## Worktrees + capability-gap note
 
-Use native `claude -w` worktrees. Wayblade intentionally does **NOT** reproduce DM's `.worktrees/` sidecar subroutine, plan-file lifecycle, resumability, or audit trail. These are deliberate trade-offs for a lean single-context path — when a contract genuinely needs them, use the topology-drift escape valve and recommend a fresh DM session.
+Use native `claude -w` worktrees. Wayblade intentionally does not reproduce DM's `.worktrees/` sidecar subroutine, plan-file lifecycle, resumability, or audit trail. These are deliberate trade-offs for a lean single-context path. When a contract genuinely needs them, use the topology-drift escape valve and recommend a fresh DM session.

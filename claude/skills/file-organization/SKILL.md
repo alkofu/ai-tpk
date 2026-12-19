@@ -6,21 +6,13 @@ description: Guide for sensible file and module organization. Use when designing
 
 # Sensible File Organization
 
-Use this skill both when writing new code and when refactoring existing code.
-
-## Goal
-
-Create a small number of cohesive files with clear responsibilities. Avoid both extremes:
-- **Too few**: one oversized file that mixes unrelated concerns
-- **Too many**: a forest of tiny files with no individual file having enough context to be readable alone
-
 ## Before You Write
 
 For any work spanning more than one new file or requiring a new directory, **propose the file structure first** — a short sketch prevents restructuring later. Skip this for single-file changes.
 
 ## Rules
 
-**1. One responsibility per file.** A file's contents should be describable in one sentence without using "and." If you can't do that, it's probably doing too much.
+**1. One responsibility per file.** Describe the file in one sentence without "and". If you cannot, split it along the boundaries in rule 3.
 
 **2. Bias toward fewer files.** Prefer 3–5 files per feature area; treat 7 as a soft ceiling. Beyond that, question whether the abstraction is helping or just hiding things.
 
@@ -36,7 +28,7 @@ For any work spanning more than one new file or requiring a new directory, **pro
 
 ## After Changes
 
-Always explain why each file exists and why further splitting isn't needed. This is a forcing function against over-engineering.
+When a change adds or splits a file, list each new file with one line on why it exists and why it is not split further. This is a forcing function against over-engineering.
 
 **Example:**
 > `auth.ts` — session creation and validation  
@@ -55,7 +47,7 @@ A directory should represent a coherent responsibility boundary, not just a nami
 **Do NOT create a new directory when:**
 - You have 1–2 files that would fit comfortably in the parent
 - The new directory would immediately need to be flattened (e.g., `utils/string-utils/` containing one file)
-- The name describes an implementation detail rather than a domain concept — avoid `helpers/`, `misc/`, `common/`, `utils/` at the leaf level
+- The name describes an implementation detail rather than a domain concept — avoid `helpers/`, `misc/`, `common/`, `shared/`, `utils/` at the leaf level. A good name (`auth`, `payments`, `pipeline`) tells a reader scanning the file tree the directory's role without opening any file inside it
 
 When in doubt, prefer a flat structure and a new file over a new directory. You can always extract a directory later; removing a directory that turned out unnecessary is disruptive.
 
@@ -70,13 +62,4 @@ When in doubt, prefer a flat structure and a new file over a new directory. You 
 - Integration or end-to-end tests span multiple source modules and don't belong to any one of them
 - The project's existing convention is a `tests/` directory — match what's already there; do not mix both patterns in the same feature area
 
-If the project already uses one convention, continue it. Introducing a second test placement convention in an existing codebase requires an explicit decision and a note in CLAUDE.md.
-
-## Naming Directories
-
-A directory name passes the test if a reader scanning a file tree immediately understands its role without opening any file inside it.
-
-**Good directory names:** describe the domain or responsibility (`auth`, `payments`, `graph`, `pipeline`)
-**Poor directory names:** describe location or type (`utils`, `helpers`, `common`, `shared`, `misc`)
-
-If you cannot name a directory without using a type-descriptor word, it is likely not a genuine responsibility boundary — reconsider whether the files belong in an existing directory instead.
+Introducing a second test placement convention in an existing codebase requires an explicit decision and a note in CLAUDE.md.

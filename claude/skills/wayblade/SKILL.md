@@ -1,7 +1,7 @@
 ---
 name: wayblade
 description: Manually-invoked delivery-contract skill. A single continuous Claude Code context owns an entire delivery end-to-end — clarify, plan, implement, debug, validate, docs, commit/push, PR — delegating only for the mandatory Ruinor review and for specialists on explicit request. Use when one session should carry a whole change without full multi-agent orchestration.
-argument-hint: "[--self-review] [review flags] <contract>"
+argument-hint: "[--self-review] [review flags] <contract | issue-number-or-url [instructions]>"
 disable-model-invocation: true
 ---
 
@@ -23,6 +23,21 @@ Wayblade is invoked manually (`/wayblade`) when a user wants **one** continuous 
 A single continuous root context owns the full delivery contract end-to-end: **clarify → plan → implement → debug → validate → docs → commit/push → PR**. This root context does the work itself with its full tool set — it does not decompose the contract across a planner/implementer/reviewer team. The only mandatory delegation is the Ruinor review gate (below); specialists are delegated only on explicit request.
 
 **Topology-drift escape valve (routing by topology, not task size):** if mid-stream the work turns out to be *multiple independent streams*, or it *needs formal planner/implementer separation*, or it *needs the resumable audit lifecycle*, **STOP and recommend starting a fresh Dungeon Master session.** This is a routing decision about the shape of the work, not its size — a large-but-single-stream contract stays in Wayblade; a small-but-genuinely-multi-stream one does not.
+
+## Issue intake
+
+The contract is a GitHub issue when it is only an issue reference (`42`, `#42`, or a `https://github.com/<owner>/<repo>/issues/<n>` URL), or starts with `#<n>` or an issue URL followed by extra instructions. If you cannot tell whether a leading number is an issue reference, ask before doing anything else.
+
+For an issue contract, validate the issue before clarifying, planning, or editing anything:
+
+1. Invoke the `validate-issue` skill with the reference (drop a leading `#`). Show its report to the user unchanged. If its guards stop (issue from another repository, no usable `origin`, or a `gh` failure), relay that and stop.
+2. Act on the verdict:
+   - **`stale`:** stop. Say what the report found (closed, or already fixed) and make no changes.
+   - **`incorrect`:** show the discrepancies and ask: "Proceed with the corrected facts, or stop?" On stop, make no changes. On proceed, the corrected facts (the "actual" part of each Fact-check line) replace the issue's claims in the contract.
+   - **`needs-decision`:** ask the report's decision questions in the `clarify` batch below, so the user answers them with any other questions at once. If the contract is otherwise trivial and `clarify` is skipped, ask them on their own before implementing. Do not guess an answer.
+   - **`valid`:** continue.
+3. The contract is the issue (title, body, and the report's corrections) plus any extra instructions the user passed. `clarify` starts from it and does not re-ask what the issue or the report already settles.
+4. Add `Closes #<n>` to the task description that the delivery carries, so `open-pull-request` puts it in the PR body.
 
 ## Clarify + plan
 

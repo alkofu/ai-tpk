@@ -1,10 +1,12 @@
 import { c } from './colors.js';
+import { INSTALL_PROFILES, type InstallProfile } from './constants.js';
 
 export const VALID_TARGET_AGENTS = ['claude'] as const;
 export type TargetAgent = (typeof VALID_TARGET_AGENTS)[number];
 
 export interface ParsedArgs {
   targetAgent: TargetAgent;
+  profile: InstallProfile;
 }
 
 const USAGE = `Usage: ./install.sh [options]
@@ -17,10 +19,14 @@ Claude Code:
 
 Options:
   --target-agent <name>   Target agent to install for (default: claude). Valid values: claude
+  --profile <name>        What to install (default: full). Valid values: full, lite.
+                          lite leaves out the Dungeon Master pipeline agents, the
+                          commands that route into them, and the references only they load.
   --help, -h              Show this help message`;
 
 export function parseArgs(argv: string[]): ParsedArgs {
   let targetAgent: TargetAgent = 'claude';
+  let profile: InstallProfile = 'full';
 
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
@@ -54,6 +60,30 @@ export function parseArgs(argv: string[]): ParsedArgs {
         i++;
         break;
       }
+      case '--profile': {
+        const value = argv[i + 1];
+        if (value === undefined || value.startsWith('--')) {
+          process.stderr.write(
+            `${c.red('Error: --profile requires a value')}\n`,
+          );
+          process.stderr.write(
+            "Run './install.sh --help' for usage information.\n",
+          );
+          process.exit(1);
+        }
+        if (!(INSTALL_PROFILES as readonly string[]).includes(value)) {
+          process.stderr.write(
+            `${c.red(`Error: Invalid --profile value '${value}'. Valid values: ${INSTALL_PROFILES.join(', ')}`)}\n`,
+          );
+          process.stderr.write(
+            "Run './install.sh --help' for usage information.\n",
+          );
+          process.exit(1);
+        }
+        profile = value as InstallProfile;
+        i++;
+        break;
+      }
       default:
         process.stderr.write(`${c.red(`Error: Unknown option ${flag}`)}\n`);
         process.stderr.write(
@@ -63,5 +93,5 @@ export function parseArgs(argv: string[]): ParsedArgs {
     }
   }
 
-  return { targetAgent };
+  return { targetAgent, profile };
 }

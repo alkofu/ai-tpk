@@ -16,7 +16,7 @@ const installerDir = path.dirname(currentFilename);
 const scriptDir = path.dirname(installerDir);
 
 try {
-  const { targetAgent } = parseArgs(process.argv.slice(2));
+  const { targetAgent, profile } = parseArgs(process.argv.slice(2));
 
   console.log(c.blue('AI TPK Installer'));
   console.log(c.blue('====================='));
@@ -27,7 +27,7 @@ try {
   installDir(scriptDir, 'cursor', '.cursor', os.homedir());
 
   if (targetAgent === 'claude') {
-    installClaudeWhitelist(scriptDir, os.homedir());
+    installClaudeWhitelist(scriptDir, os.homedir(), profile);
     installDir(scriptDir, 'src/mcp/wrappers', '.claude/wrappers', os.homedir());
   }
 

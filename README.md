@@ -41,7 +41,7 @@ The agents' craft lives in shared skills, so every path applies the same intake,
 | Path | How | Use when |
 |------|-----|----------|
 | **Plain session** | Just ask Claude. Skills such as `clarify`, `planning`, `implementation-discipline`, `investigation`, and `docs-writing` load on demand; reviewers (e.g. `@ruinor`, `@riskmancer`) run when you ask. | Most everyday changes. |
-| **Wayblade** | `/wayblade <contract>` — one continuous session owns clarify → plan → implement → validate → PR, with a mandatory Ruinor review gate. | A single-stream change you want carried end to end with a review gate. |
+| **Wayblade** | `/wayblade <contract or issue>` — one continuous session owns clarify → plan → implement → validate → PR, with a mandatory Ruinor review gate. | A single-stream change you want carried end to end with a review gate. |
 | **Dungeon Master** | `/feature`, `/bug`, and related commands — the full multi-agent pipeline with planner/implementer separation, plan files, and a resumable audit trail. | Multiple independent streams, or work that needs formal planning and an audit trail. |
 
 See [docs/SKILLS.md](/docs/SKILLS.md) for the skills catalog and [docs/WORKFLOW_ENTRY_POINTS.md](/docs/WORKFLOW_ENTRY_POINTS.md) for the DM pipeline.

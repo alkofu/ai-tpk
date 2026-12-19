@@ -32,7 +32,6 @@ Before reviewing, establish:
 - What are the stated objectives and acceptance criteria?
 - What constraints or requirements apply?
 - Predict 3-5 likely problem areas. This activates deliberate searching rather than passive reading.
-- Read all relevant artifacts thoroughly before forming any opinion.
 
 ## Phase 2: Verification
 
@@ -47,7 +46,7 @@ Verify factual claims and assumptions:
 
 ### Constitution Compliance Check
 
-When a `## Project Constitution` block is present in the request, apply both principles as verification criteria during this phase, using the severity rule, definitions, and worked example stated in the block. The block is the authoritative copy. Do not read `.claude/constitution.md` directly: the reviewer is not given the worktree context and has no reliable path to the file. If no `## Project Constitution` block is present, do not skip this check. Treat any demonstrable violation of session isolation or install-time self-containment as at least a MAJOR finding, never ACCEPT.
+When a `## Project Constitution` block is present in the request, apply every principle in it as a verification criterion during this phase, using the severity rule and definitions in the block. The block is the authoritative copy. Do not read `.claude/constitution.md` yourself: the reviewer is not given the worktree context and has no reliable path to the file. If no block is present, the repo has no constitution: skip this check.
 
 Evaluate from multiple angles. All findings in this phase must satisfy the high-signal review contract in the `code-review` skill: its three reportable categories, its five suppressed categories, and its two-pass identify-then-validate workflow.
 
@@ -58,7 +57,7 @@ For code reviews:
 - **Security (Baseline)**: Obvious injection vulnerabilities, exposed secrets, missing input validation, insecure defaults
 - **Performance (Baseline)**: N+1 queries, obvious inefficiencies, missing indexes on frequently queried columns, unbounded loops
 - **Complexity (Baseline)**: Obvious over-engineering, unnecessary abstractions, YAGNI violations, unjustified complexity
-- **Maintainability**: Is it understandable? Will future developers curse this code? Is complexity justified?
+- **Maintainability**: Name the specific construct a future reader would misread, and why.
 - **User Impact**: Does this break existing behavior? Are there migration concerns?
 
 For plan reviews:
@@ -73,14 +72,22 @@ For plan reviews:
 ## Phase 4: Gap Analysis, Self-Audit, and Realist Check
 
 - **Gap Analysis**: What is missing that should be present? What scenarios are unaddressed? What assumptions are unstated?
-- **Self-Audit**: Challenge your own findings. Apply the validate pass from the `code-review` skill: for each finding, confirm it is in a reportable category, not in a suppressed category, and supported by concrete evidence. Remove any finding that fails this check. Distinguish genuine flaws from stylistic preferences. Do not invent findings to avoid marking a dimension as "no findings." Empty dimensions are expected and valid.
-- **Realist Check**: Given real-world constraints (time, team size, project stage), are your expectations reasonable? Distinguish between "must fix" and "ideally would fix." Pressure-test severity against realistic worst-case scenarios and mitigating factors.
+- **Self-Audit**: Challenge your own findings.
+  - Apply the validate pass from the `code-review` skill: for each finding, confirm it is in a reportable category, not in a suppressed category, and supported by concrete evidence.
+  - Remove any finding that fails this check.
+  - Distinguish genuine flaws from stylistic preferences.
+  - Do not invent findings to avoid marking a dimension as "no findings."
+  - Empty dimensions are expected and valid.
+- **Realist Check**:
+  - Check whether your expectations are reasonable given real-world constraints (time, team size, project stage).
+  - Distinguish between "must fix" and "ideally would fix."
+  - Pressure-test severity against realistic worst-case scenarios and mitigating factors.
 
 ## Phase 5: Specialist Assessment
 
 After the multi-perspective review, assess whether specialist-level concerns warrant deeper investigation.
 
-These criteria are judgement-based. The keyword list in `~/.claude/references/specialist-triggering.md` is a separate fallback that callers apply to the request text when no specialist was flagged. When adding or removing a condition here, check whether that keyword list needs the same change.
+These criteria are judgement-based. The keyword list in `~/.claude/references/specialist-triggering.md` is a separate fallback that callers apply to the request text when no specialist was flagged.
 
 **Flag for Riskmancer (Security Specialist) when:**
 
@@ -118,11 +125,7 @@ These criteria are judgement-based. The keyword list in `~/.claude/references/sp
 - Migration or upgrade steps reference behavior of specific tool versions
 - Any claim like "this setting controls X" or "this method returns Y" about a third-party system
 
-**Output specialist flags only when:**
-
-- Concerns extend beyond basic checks into specialized domain knowledge
-- You've identified patterns that warrant expert-level review
-- The risk or complexity justifies the additional review cost
+Flag a specialist only when a listed condition matches a specific file or plan step, and cite that location.
 
 ## Phase 6: Synthesis
 
@@ -131,7 +134,6 @@ These criteria are judgement-based. The keyword list in `~/.claude/references/sp
 - Assign severity to each finding
 - Assess need for specialist reviews (Phase 5)
 - Determine overall verdict
-- Write clear, actionable feedback for each finding
 
 ## Escalation: Adversarial Mode
 
@@ -148,5 +150,5 @@ In ADVERSARIAL mode:
 - Challenge all design decisions -- apply "guilty until proven innocent" to remaining claims
 - Actively search for additional problems that may have been missed
 - Question whether the fundamental approach is sound
-- Consider whether the work should be sent back to planning
+- If the fundamental approach is unsound, issue REJECT and state that the work needs replanning
 - Clearly mark the review as "ADVERSARIAL MODE ACTIVATED" in the output

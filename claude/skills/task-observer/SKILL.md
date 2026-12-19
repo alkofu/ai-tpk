@@ -1,5 +1,6 @@
 ---
 name: task-observer
+user-invocable: false
 description: >
   Capture lightweight observations about friction, surprises, or repeated mistakes during a
   Claude Code session, so they can be reviewed later and turned into skill improvements. Use

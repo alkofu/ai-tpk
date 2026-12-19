@@ -1,5 +1,6 @@
 ---
 name: implementation-discipline
+user-invocable: false
 description: >
   Discipline for turning a task or plan into working code: minimal diffs, matching existing codebase patterns, incremental verification, and a three-attempt escalation limit. Use when implementing a feature, fix, or plan step that modifies code — in a plain session, inside the `wayblade` delivery flow, or as the methodology preloaded into the Bitsmith agent. Apply even for small changes when correctness and diff size matter.
 ---

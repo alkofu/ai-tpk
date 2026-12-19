@@ -1,5 +1,6 @@
 ---
 name: complexity-checklist
+user-invocable: false
 description: Complexity and over-engineering review checklist covering YAGNI, abstraction fitness, dependency-graph shape, design-pattern fit, and numeric complexity thresholds, with required before/after metrics for any simplification. Use when reviewing a diff, PR, or plan that adds abstractions, frameworks, configuration, or large refactors, or when checking your own work for speculative complexity.
 ---
 

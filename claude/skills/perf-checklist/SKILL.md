@@ -1,5 +1,6 @@
 ---
 name: perf-checklist
+user-invocable: false
 description: Performance and scalability review checklist covering algorithmic complexity, N+1 queries and indexes, caching, pagination and rate limits, concurrency and contention, memory and I/O, and capacity. Use when reviewing a diff, PR, or plan for performance problems, or when checking your own work on queries, batch jobs, hot paths, caches, or high-throughput features.
 ---
 

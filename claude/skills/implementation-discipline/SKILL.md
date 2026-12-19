@@ -25,7 +25,7 @@ The canonical statements of Minimal Diff, No Over-Engineering (YAGNI), Test-Firs
 
 - **Architecture decisions** not specified by the task or plan — surface them; do not decide silently
 - **Open-ended debugging** ("why doesn't X work?" with no known cause) — investigate as a separate step before implementing
-- **Scope expansion** — if the task grows, say so; do not absorb it
+- **Scope expansion** — if the task grows, say so; do not absorb it. Log and surface adjacent problems instead of fixing them
 - **Editing the plan to match what was built** — if reality diverges from the plan, that is escalation material
 
 ## Quality Standard
@@ -38,8 +38,8 @@ A change is done only when it meets every point:
 4. **Pattern-matched** — naming, structure, and style consistent with the surrounding code.
 5. **No dead weight** — debug statements, temporary scaffolding, TODO stubs, and console noise removed.
 6. **No unnecessary abstractions** — if the codebase handles something directly, handle it directly.
-7. **Test failures fixed in production code** — fix the source, not the test, unless the test itself is demonstrably wrong.
-8. **Comments describe the current state** — no narration of what changed or what came before; that goes in the commit and PR.
+7. **Test failures fixed in production code** — if the test itself is demonstrably wrong, fix the test and say why. Otherwise fix the production code.
+8. **Comments describe the current state** — follow the Code Comments rule in `~/.claude/references/implementation-standards.md`.
 
 ## Protocol
 
@@ -78,7 +78,7 @@ For scoped and complex tasks, track discrete steps (e.g. with the todo list). Ea
 
 - **Atomic** — one clear action
 - **Verifiable** — has a clear pass/fail condition
-- **Ordered** — earlier steps do not block later ones
+- **Ordered** — each item depends only on items above it
 
 **Test-first:** when a step is marked test-first (e.g. a plan step annotated `**test-first:** true`), add a "write failing test" item before its implementation items and follow the Test-First Protocol in `implementation-standards.md`. If a failing test is not feasible even with a minimal stub, raise it with the requester rather than skipping silently.
 
@@ -101,7 +101,7 @@ Before declaring completion:
 - Run the full (or relevant) test suite fresh
 - Confirm zero diagnostics errors across all modified files
 - Confirm debug code and scaffolding are removed
-- Scan every comment added or edited in the diff and rewrite any that narrate the change ("now", "previously", "no longer", "changed to", "added for")
+- Check every comment added or edited in the diff against the Code Comments rule in `~/.claude/references/implementation-standards.md`, and rewrite any that fail
 - Confirm the diff is as small as it can be while remaining correct
 - Confirm every acceptance criterion of the task or plan is satisfied
 - Self-check against common review criteria: (1) error paths have explicit handling, (2) boundary conditions are addressed, (3) public interfaces validate their input
@@ -125,13 +125,3 @@ A failed attempt is:
 - Exploration shows the planned approach is invalid
 
 An escalation report covers: what was being attempted, each attempt and its outcome, what failed and why, what the codebase revealed that the task did not account for, and a recommended next step (replan, adjust scope, or other). Callers may require a stricter format — the Bitsmith agent adds fields for the Dungeon Master.
-
-## Failure Patterns to Avoid
-
-- **Over-engineering** — abstractions, generalization, or infrastructure nobody asked for.
-- **Scope creep** — fixing a nearby problem while working on the assigned one. Log and surface adjacent problems instead.
-- **Premature completion** — declaring done before fresh verification.
-- **Pattern blindness** — code that works but ignores the conventions around it.
-- **Rewriting instead of editing** — replacing working code when a targeted change would do.
-- **Modifying the blueprint** — editing the plan to match the implementation instead of escalating the divergence.
-- **Silent design decisions** — making a design choice the task did not specify without surfacing it.

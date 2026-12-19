@@ -1,6 +1,6 @@
 # Project Instructions — ai-tpk
 
-## Scope Clarification (Mandatory)
+## Scope Clarification
 
 This repository has two scopes for Claude Code artifacts. Before creating or modifying any of the artifact types listed below, you MUST ask the user which scope they intend:
 
@@ -18,15 +18,15 @@ Before performing any of these actions, stop and ask: **"Repo scope (`.claude/`)
 - Creating or modifying a **command** (user scope: `claude/commands/`; repo scope: `.claude/commands/`)
 - Creating or modifying a **hook** (user scope: `claude/hooks/`; repo scope: `.claude/hooks/`)
 - Creating or modifying a **reference** (user scope: `claude/references/`; repo scope: `.claude/references/`)
-- Modifying **CLAUDE.md** (user scope: `claude/CLAUDE.md`; project scope: `.claude/CLAUDE.md`)
-- Modifying **settings** (user scope: `claude/settings.json`; project-shared: `.claude/settings.json`; project-local: `.claude/settings.local.json`)
+- Modifying **CLAUDE.md** (user scope: `claude/CLAUDE.md`; repo scope: `.claude/CLAUDE.md`)
+- Modifying **settings** (user scope: `claude/settings.json`; repo scope, shared: `.claude/settings.json`; repo scope, local: `.claude/settings.local.json`)
 
 ### Rules
 
 1. **Ask first, act second.** Ask even when the request seems to imply a scope. Never assume it; fixing a misplaced artifact takes much longer than the question.
 2. **Show the concrete paths.** Include the directory paths in the question so the user can confirm without remembering the mapping.
 
-## Execution Mode Clarification (Mandatory)
+## Execution Mode Clarification
 
 Work here targets DM mode, default Claude mode, or both. You MUST ask the user which mode a change targets before starting it. The answer sets what the change may touch, so it does not break or confuse the other mode. The modes are:
 
@@ -56,17 +56,17 @@ Settings and CLAUDE.md files do not need this question, because they apply to ev
 6. **Find the mode of an existing artifact before editing it.** Check which agents, commands, and skills load it (`grep` for its name), and tell the user the result.
 7. **Stop when a change would break a mode the artifact serves.** Ask the user how to proceed. `/wayblade` runs in default Claude mode and invokes several skills (see `claude/skills/wayblade/SKILL.md`), so changing one of them changes Wayblade.
 
-## Repository Design Intent (Mandatory Context)
+## Repository Design Intent
 
 This repository is a **clone → run → forget** tool.
 
 The workflow is:
 1. User clones the repo
 2. User runs `install.sh`
-3. `install.sh` copies the contents of `claude/` (agents, skills, commands, hooks, references, settings, CLAUDE.md) to `~/.claude/`, and `src/mcp/wrappers/` to `~/.claude/wrappers/`. It also registers MCP servers. Additional harnesses may be supported in future.
+3. `install.sh` copies the contents of `claude/` (agents, skills, commands, hooks, references, settings, CLAUDE.md) to `~/.claude/`, and `src/mcp/wrappers/` to `~/.claude/wrappers/`. It also registers MCP servers.
 4. The installed artifacts are fully self-contained — they carry no references back to the repo. The repo may be retained for future updates (re-run `install.sh` after `git pull`), but this is optional.
 
-**Critical implication for all changes:** The installed artifacts carry **no back-references to this repository**. Once copied, they are standalone files at their destination. Any change you make must therefore be complete and self-contained within the artifact itself — do not add relative paths, symlinks, or runtime references that assume the repo still exists on disk.
+**Implication for all changes:** The installed artifacts carry **no back-references to this repository**. Once copied, they are standalone files at their destination. Any change you make must therefore be complete and self-contained within the artifact itself — do not add relative paths, symlinks, or runtime references that assume the repo still exists on disk.
 
 This self-containment constraint applies to everything `install.sh` installs — the contents of `claude/` and `src/mcp/wrappers/`. It does **not** apply to repo-scope artifacts in `.claude/`, which are only active when the repo is checked out. When reviewing or authoring any artifact in `claude/` or `src/mcp/wrappers/`, always ask: *"Will this work correctly after being copied to its destination with no repo present?"*
 
@@ -76,6 +76,6 @@ This repository has a Project Constitution defining repo-scoped invariants that 
 
 - **Parallel session isolation:** each session runs in its own worktree. No agent, hook, or artifact writes to a fixed path shared across sessions. Session artifacts are namespaced by `SESSION_TS` or another session-unique ID.
 - **Install-time self-containment:** everything under `claude/` must work after `install.sh` copies it to `~/.claude/`. It must not use relative paths, symlinks, or reads of repo paths.
-- **Public repository hygiene:** this is a public repository with multiple contributors. No committed content (docs, agent and skill files, scripts, code, fixtures, examples, commit messages, PR descriptions) may contain details of a contributor's local machine: file system paths with a real username, configured MCP servers, personal configurations, installed tools, or accounts (usernames, emails, IDs, profiles, tokens), plus hostnames, cluster and context names, and internal URLs. Use invented generic values in examples (`/Users/example/my-repo`, `alice`, `example.com`). The repository's own owner, name, and public URLs are fine.
+- **Public repository hygiene:** this repository is public and has multiple contributors. Do not commit details of a contributor's local machine or accounts (paths with a real username, MCP servers, configurations, installed tools, accounts, hostnames). Use invented values in examples, such as `/Users/example/my-repo`. The repository's own owner, name, and public URLs are fine.
 
 See `.claude/constitution.md` for the full text, severity rules, and how these principles are enforced.

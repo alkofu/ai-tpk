@@ -1,12 +1,10 @@
 ---
 name: doc-review
 user-invocable: false
-description: Methodology for detecting documentation gaps in a codebase, used during gap-analysis phases to produce a structured, severity-tiered list of missing or inaccurate user-facing documentation.
+description: Methodology for detecting documentation gaps in a codebase, used during gap-analysis phases to produce a structured, severity-tiered list of missing or inaccurate user-facing documentation. Applied by the `docs-writing` skill's gap-analysis step. Use directly when asked to audit docs, find missing or stale docs, or check docs against a diff.
 ---
 
 # Doc Review
-
-Use this skill whenever a gap-analysis phase requires a systematic audit of project documentation against current source code or recent changes.
 
 ## Goal
 
@@ -24,7 +22,7 @@ Before analyzing gaps, enumerate all in-scope documentation and the context the 
 - Any other `*.md` files the caller deems user-facing (e.g., a `QUICKSTART.md` or `MIGRATION.md` at the repo root)
 
 **What to exclude from the documentation set:**
-Operational `.md` files are tool artifacts, not user documentation, and must be excluded from both the "existing docs" inventory and the gap analysis. Excluded categories include: agent prompts (e.g., `claude/agents/*.md`), skill bodies (e.g., `claude/skills/**/*.md`), command definitions, hook documentation, reference material, and CI/CD or GitHub templates (e.g., `.github/**/*.md`). This mirrors the inclusion/exclusion logic used by planning agents for documentation-primary classification.
+Operational `.md` files are tool artifacts, not user documentation, and must be excluded from both the "existing docs" inventory and the gap analysis. Excluded categories include: agent prompts, skills, commands, hooks, and references under `.claude/`, `claude/`, or other tool-config directories, plus `.github/**/*.md` templates.
 
 **Context the documentation should describe — gather from:**
 - Recent code changes: `git log` summaries or a diff against a caller-supplied baseline commit or branch
@@ -58,13 +56,13 @@ Gaps that block correct use of the project — a reader following the documentat
 Gaps that significantly degrade the documentation experience but do not prevent a determined reader from eventually succeeding. Example: a newly added feature exists in code but is entirely absent from the documentation, or a tutorial example calls a function that has been renamed, causing copy-paste failures.
 
 **Polish**
-Minor improvements that would improve quality but do not meaningfully block any reader. Example: a missing cross-link between two related sections, or a heading that uses an outdated product name. Polish-tier findings are reported in the output but should be batched and may be deferred to a dedicated cleanup pass.
+Minor improvements that would improve quality but do not meaningfully block any reader. Example: a missing cross-link between two related sections, or a heading that uses an outdated product name. Report Polish findings together after Important findings.
 
 ## False-Positive Suppression
 
 Apply the following rules before promoting any finding to the output. If a candidate gap is excluded by any rule below, do not report it.
 
-1. **Operational files are not user documentation.** Agent prompts under `claude/agents/`, skill bodies under `claude/skills/`, command definitions under `claude/commands/`, hook documentation under `claude/hooks/`, reference material under `claude/references/`, and GitHub templates under `.github/` are tool artifacts. Do not flag these as missing or outdated user documentation.
+1. **Operational files are not user documentation.** Skip the operational files excluded under Discovery.
 
 2. **Internal code identifiers are not documentation gaps.** A function, type, constant, or class that is not exported, not part of a CLI or HTTP surface, and not referenced by configuration is intentionally internal. Do not generate a "missing documentation" finding for it.
 
@@ -83,5 +81,3 @@ After applying discovery, all four analysis areas, all three tiers, and false-po
   - The specific file path (and, where possible, line range) where the gap was detected or where documentation should exist.
   - A one-line description of the gap.
   - A one-line suggested remediation.
-
-The skill does not itself write to disk. The report is produced in-session and the caller (such as Quill) is responsible for acting on the findings and producing or updating documentation files based on them.

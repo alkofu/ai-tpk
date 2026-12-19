@@ -44,13 +44,13 @@ Wayblade reads the target repo's `.claude/constitution.md` directly (root sessio
 
 ## Ruinor handoff (mandatory gate)
 
-Mirror the Dungeon Master's handoff. The Ruinor delegation prompt contains:
+The Ruinor delegation prompt contains:
 
 - A `## Project Constitution` block at the **top** of the prompt, formatted per the shared block format in `~/.claude/references/constitution-block-format.md` (wrap the verbatim contents of the target repo's `.claude/constitution.md`).
 - The **worktree-absolute** file paths of the changed files.
 - Changed-files / commit-range context so Ruinor can locate the work; **Ruinor runs its own `git diff`** and is **NOT** given the Worktree Context Block.
 
-**Conditional constitution injection:** include the `## Project Constitution` block **only when** the target repo's `.claude/constitution.md` exists. Wayblade is installed globally and invoked in arbitrary repos, most of which will NOT contain that file (it is ai-tpk-specific). When the file is absent, **skip constitution injection silently — no warning, no error, and no empty, placeholder, or hallucinated block** — exactly mirroring DM's conditional/no-op behavior. Everything else in the Ruinor handoff is unchanged.
+**Conditional constitution injection:** include the `## Project Constitution` block **only when** the target repo's `.claude/constitution.md` exists, and read the file fresh for the handoff. Wayblade is installed globally and invoked in arbitrary repos, most of which will NOT contain that file (it is ai-tpk-specific). When the file is absent, **skip constitution injection silently — no warning, no error, and no empty, placeholder, or hallucinated block**, per the injection rules in `~/.claude/references/constitution-block-format.md`. Everything else in the Ruinor handoff is unchanged.
 
 ## Gate 1 — Review (do not skip)
 

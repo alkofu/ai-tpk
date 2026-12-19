@@ -30,14 +30,13 @@ Skip it for UI-only changes, configuration tweaks, and documentation with no sec
    - Elevation of privilege: is least privilege enforced at every permission boundary?
 3. **Trust boundaries.** List each boundary (client to server, service to DB, service to external API). Does the plan validate at each crossing? Flag any boundary where trust is assumed.
 4. **Security considerations present?** Input validation, authn/authz, secrets handling, encryption, secure error handling, security tests.
-5. **Missing mitigations.** Which OWASP risks apply? Are rate limiting, logging, and monitoring planned?
-6. **Enhancements.** Suggest specific steps, threat modeling for complex features, and security review milestones.
+5. **Missing mitigations.** Which OWASP risks apply? Are rate limiting, logging, and monitoring planned? For each missing mitigation, name the plan step it belongs in.
 
 ## Implementation review (diff or code)
 
 1. **Map the attack surface.** Frameworks, libraries, dependencies, and the OWASP categories that apply.
 2. **Scan for exposed secrets.** Hardcoded credentials, API keys, and tokens in code, config, and environment handling.
-3. **Dependency audit.** Run `npm audit`, `pip audit`, `cargo audit`, or `govulncheck`, as applicable. Report vulnerable packages with CVE IDs and patch versions.
+3. **Dependency audit.** Run `npm audit`, `pip-audit`, `cargo audit`, or `govulncheck`, as applicable. Report vulnerable packages with CVE IDs and patch versions.
 4. **Evaluate OWASP Top 10 systematically:**
    - A01 Broken access control
    - A02 Cryptographic failures

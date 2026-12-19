@@ -9,24 +9,13 @@ description: >
 
 # Bash Code Quality
 
-This skill defines defensive coding standards for bash scripts authored as deliverables — files that are committed to the repository, installed on user machines, or executed in CI/CD environments. It synthesises strict-mode discipline, safe quoting, error trapping, and proven recurring patterns into a single actionable reference.
-
-## When to Use This Skill
-
-- Authoring or editing any `.sh` file in the repository
-- Creating or modifying scripts with a `#!/bin/bash` or `#!/usr/bin/env bash` shebang
-- Writing install, setup, or migration scripts
-- Building hook helper scripts (pre-commit, post-merge, etc.)
-- Creating CI/CD pipeline shell scripts
-- Authoring utility or maintenance scripts committed to the repo
-- Refactoring an existing bash function or script structure
-- Reviewing a bash script for correctness before a PR
-
 ## When NOT to Use This Skill
 
-- **Invoking the Bash tool inside a Claude session** — that is governed by the bash-style reference (`references/bash-style.md`), not this skill.
+- **Invoking the Bash tool inside a Claude session** — that is governed by the bash-style reference (`~/.claude/references/bash-style.md`), not this skill.
 - Fish, zsh, or plain POSIX `sh` scripts — the bash idioms here (`[[ ]]`, arrays, `mapfile`, `local`) require bash 4+. POSIX-portable equivalents are noted where relevant but are not the recommended default.
 - One-off throwaway commands that are not committed to the repository.
+
+If the script must run on macOS system bash (3.2), do not use `mapfile` or associative arrays, and guard empty-array expansion under `set -u`.
 
 ## Relationship to Other Rules
 
@@ -37,8 +26,6 @@ Three precedence cases that come up most often:
 1. **`&&` in script bodies is fine.** If the project forbids `&&` chaining for Bash tool invocations (as `bash-style.md` does), that rule does not restrict `&&` inside `.sh` script bodies — `&&` is a normal bash short-circuit operator and is used freely in scripts.
 2. **`$(...)` in script bodies is fine.** If the project forbids `$(...)` in `git commit` Bash-tool invocations, that does not restrict `$(...)` in script bodies — `$(...)` is the recommended form for command substitution inside scripts (preferred over backticks).
 3. **Heredocs and multiple `-m` flags are separate concerns.** If the project requires multiple `-m` flags for `git commit` commands issued via the Bash tool, that does not apply to scripts that contain `git commit` calls — scripts may construct commit messages however they wish.
-
-When in doubt, read the project's own bash references first; this skill is the fallback when the project is silent.
 
 ---
 
@@ -60,28 +47,16 @@ Flag breakdown:
 - `-u` — makes bash exit when a variable is referenced but has never been assigned; catches typos in variable names early.
 - `-o pipefail` — a pipeline fails if any command in it fails, not just the last one. Without this, `false | true` succeeds.
 
-The shebang line should be `#!/usr/bin/env bash` (portable) or `#!/bin/bash` (direct). Never `/bin/sh` when bash features are used.
+The shebang line must be `#!/usr/bin/env bash` (portable) or `#!/bin/bash` (direct). Never `/bin/sh` when bash features are used.
 
-### 2. Quote Every Variable
+### 2. Use `[[ ]]` for Conditionals
 
-Unquoted variable expansions undergo word splitting and pathname expansion. Both can corrupt filenames that contain spaces or glob characters.
+`[[ ]]` is the bash compound conditional, and it is safer than `[ ]`:
 
-```bash
-# BAD — word splits on spaces; globs expand
-cp $source $dest
-
-# GOOD — quoted, safe for any filename
-cp "$source" "$dest"
-
-# Required env vars — fail immediately with a helpful message if unset or empty
-: "${REQUIRED_VAR:?REQUIRED_VAR must be set and non-empty}"
-```
-
-Quote every `$variable` and `${expansion}` unless you deliberately intend word splitting (rare). When in doubt, quote.
-
-### 3. Use `[[ ]]` for Conditionals
-
-`[[ ]]` is the bash compound conditional. It is safer than `[ ]`: no word splitting inside it, no quoting of variables required for tests, supports `&&`/`||` natively, and handles empty strings correctly.
+- No word splitting happens inside it.
+- Variables in tests need no quoting.
+- It supports `&&` and `||` natively.
+- It handles empty strings correctly.
 
 ```bash
 # GOOD — bash conditional, handles spaces in variables safely
@@ -97,7 +72,7 @@ fi
 
 Use `[ ]` only when explicitly targeting POSIX `sh` compatibility. In bash scripts, always prefer `[[ ]]`.
 
-### 4. Declare Function Locals
+### 3. Declare Function Locals
 
 Variables assigned inside a function without `local` are global by default and visible in the caller's scope — this is a bash scoping rule, unrelated to `set -u`. Use `local` (or `local -r` for read-only) to confine variables to their function. `set -u` is a separate safeguard: it makes bash exit when referencing an unset variable, which helps catch typos in variable names.
 
@@ -113,21 +88,7 @@ validate_file() {
 }
 ```
 
-**Pitfall — `local x="$(cmd)"` masks exit codes (ShellCheck SC2155):**
-
-```bash
-# BAD — set -e will NOT catch a failure inside the command substitution
-# because `local` itself returns 0 even when the assignment fails
-local result="$(some_command)"
-
-# GOOD — declare first, assign separately so the exit code propagates
-local result
-result="$(some_command)"
-```
-
-Always split `local` declaration from `$(...)` assignment. This also applies to `declare`.
-
-### 5. Trap Errors and Clean Up
+### 4. Trap Errors and Clean Up
 
 Register cleanup and error-reporting traps near the top of the script, right after `set -Eeuo pipefail`.
 
@@ -146,7 +107,7 @@ trap cleanup EXIT
 - The `EXIT` trap fires on all exits (normal, `exit N`, and error), making it the right place to remove temp files and release locks.
 - Register `EXIT` cleanup before creating the resource being cleaned up — if `mktemp` itself fails the trap still runs safely.
 
-### 6. Use Arrays for Lists
+### 5. Use Arrays for Lists
 
 Passing space-separated strings for lists is fragile: any element containing a space breaks iteration silently.
 
@@ -169,7 +130,7 @@ mapfile -t lines < <(some_command)
 
 Always expand arrays as `"${arr[@]}"` (double-quoted, at-sign). `"${arr[*]}"` joins elements with IFS, which is rarely what you want.
 
-### 7. NUL-Safe File Iteration
+### 6. NUL-Safe File Iteration
 
 `for f in $(ls dir)` and `for f in $(find ...)` both break on filenames containing spaces, newlines, or glob characters. Use NUL-delimited output from `find` combined with `read -d ''`.
 
@@ -292,7 +253,7 @@ Why: `command -v` is a shell built-in, always available, and is preferred over `
 
 ### Idempotent Operations
 
-Scripts should be safe to re-run. Check existing state before taking action.
+Scripts must be safe to re-run. Check existing state before taking action.
 
 ```bash
 ensure_directory() {
@@ -369,15 +330,13 @@ Why: without the temp-file rename pattern, a reader can see a half-written file 
 
 ## Anti-Patterns to Avoid
 
-- **Backtick command substitution** `` `cmd` `` — use `$(cmd)` instead; it is readable, nestable, and consistent.
 - **Using `which` to check for executables** — use `command -v cmd >/dev/null 2>&1`; `which` is not a shell built-in and behaves inconsistently across systems.
 - **Parsing `ls` output** — use globs (`for f in dir/*.sh`) or NUL-safe `find -print0` instead; `ls` output is not safely parseable.
-- **`for f in $(find ...)` or `for f in $(ls dir/)`** — breaks on filenames with spaces; use the `while read -r -d ''` / `find -print0` pattern.
-- **`cat file | grep pattern`** — use `grep pattern file`; the useless `cat` adds a process and hides intent.
 - **Bare `rm -rf "$dir/"` without a non-empty guard** — always validate: `[[ -n "$dir" ]] || { log_error "dir is empty"; exit 1; }` before removing.
-- **Echoing structured or multi-line data with `echo`** — `echo` interprets `-n`, `-e`, and backslashes inconsistently across systems; additionally, data that begins with a dash (e.g., a value like `-n` or `-e`) will be silently misread as a flag rather than printed. Use `printf '%s\n' "$data"` instead.
+- **Echoing structured or multi-line data with `echo`** — use `printf '%s\n' "$data"` instead.
+  - `echo` interprets `-n`, `-e`, and backslashes inconsistently across systems.
+  - Data that begins with a dash (for example a value like `-n` or `-e`) is silently read as a flag rather than printed.
 - **Hardcoding `/tmp/foo`** — other processes can predict and race this path; use `mktemp` or `mktemp -d` to create uniquely named temp resources.
-- **Using `local x="$(cmd)"`** — `local` always returns 0, masking the command's exit code; declare first, assign separately (see Principle 4).
 
 ---
 
@@ -398,14 +357,11 @@ Before declaring a bash script done, verify each item:
 - [ ] The script is idempotent or documents explicitly why it cannot be
 - [ ] Exit codes are intentional: zero on success, non-zero on failure
 - [ ] User-facing scripts have a `usage()` / `--help` implementation
-- [ ] No deprecated forms: no backticks, no `which`, no `for f in $(ls ...)`, no `local x="$(cmd)"`
+- [ ] No deprecated forms: no backticks, no `which`, no `for f in $(ls ...)` or `for f in $(find ...)`, no `local x="$(cmd)"`
+- [ ] No `cat file | grep pattern`; pass the file to the command
 
 ---
 
-## Optional Tooling
+## ShellCheck
 
-Running `shellcheck script.sh` locally can catch many of the issues this skill targets — unquoted variables, deprecated forms, SC2155 (`local x="$(cmd)"`), and more. It is a useful manual aid during development. Do not invoke it automatically and do not treat it as a required gate; it is a linter, not a substitute for the practices above.
-
----
-
-This skill is non-mandatory but should be the default standard for any bash script you write. When the project provides its own bash guidance, follow that first and fall back to this skill for anything the project does not cover.
+If `shellcheck` is installed, run it on every script you write or edit and fix its findings.

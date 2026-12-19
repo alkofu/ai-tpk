@@ -284,7 +284,7 @@ He wears the dark *koromo* of a Zen monk, bound at the waist with a rope cord. H
 
 **Core Mission:** Advise on agentic architecture before anything is built — agent scope, skill decomposition, harness design, workflow topology, and when a proposed design is simpler than it appears or more complex than it admits.
 
-**Configuration File:** `/claude/agents/reisannin.md`
+**Configuration File:** `/claude/agents/reisannin.md` (the method is in the `agent-architecture` skill, which the agent preloads and plain sessions can use directly)
 
 ## Documentation Integration
 

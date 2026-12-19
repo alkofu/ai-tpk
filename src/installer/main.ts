@@ -3,6 +3,7 @@ import { installDir } from './fs-utils.js';
 import { installClaudeWhitelist } from './claude.js';
 import { installMcpServers } from './mcp/index.js';
 import { installLauncherScript } from './launcher-install.js';
+import { resolveLocalModel } from './local-model.js';
 import { c } from './colors.js';
 import { fileURLToPath } from 'node:url';
 import * as path from 'node:path';
@@ -16,7 +17,15 @@ const installerDir = path.dirname(currentFilename);
 const scriptDir = path.dirname(installerDir);
 
 try {
-  const { targetAgent, profile } = parseArgs(process.argv.slice(2));
+  const {
+    targetAgent,
+    profile,
+    localModel: localModelOptions,
+  } = parseArgs(process.argv.slice(2));
+  // Resolved before anything is installed, so a detection failure changes nothing.
+  const localModel = localModelOptions
+    ? await resolveLocalModel(localModelOptions)
+    : undefined;
 
   console.log(c.blue('AI TPK Installer'));
   console.log(c.blue('====================='));
@@ -27,7 +36,7 @@ try {
   installDir(scriptDir, 'cursor', '.cursor', os.homedir());
 
   if (targetAgent === 'claude') {
-    installClaudeWhitelist(scriptDir, os.homedir(), profile);
+    installClaudeWhitelist(scriptDir, os.homedir(), profile, localModel);
     installDir(scriptDir, 'src/mcp/wrappers', '.claude/wrappers', os.homedir());
   }
 

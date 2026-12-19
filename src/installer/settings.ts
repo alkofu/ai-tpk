@@ -177,16 +177,26 @@ export function mergeHooks(
  *   preserved via `backupIfExists`. When both files define a `hooks`
  *   object, it is merged with `mergeHooks` instead, so user-owned hooks
  *   survive the reinstall.
+ * - `overrides` is deep-merged over the template before any of the above, so
+ *   its values win over both the template and the live file.
  * - If `dest` exists but is malformed JSON, or parses to a non-object
  *   (e.g. a scalar or array), this falls back to the existing
  *   overwrite-with-backup behavior of `installPath` rather than
  *   attempting to merge non-object/malformed live data.
  */
-export function installMergedJson(src: string, dest: string): void {
+export function installMergedJson(
+  src: string,
+  dest: string,
+  overrides: Record<string, unknown> = {},
+): void {
   // The template is repo-controlled and expected to always be valid JSON;
   // a parse failure here indicates a repo-side bug, so we deliberately let
   // it throw rather than silently falling back.
-  const template = JSON.parse(fs.readFileSync(src, 'utf8')) as unknown;
+  const parsedTemplate = JSON.parse(fs.readFileSync(src, 'utf8')) as unknown;
+  // Overrides sit on top of the template, so they also win over the live file.
+  const template = isPlainObject(parsedTemplate)
+    ? deepMergeJson(parsedTemplate, overrides)
+    : parsedTemplate;
 
   let live: unknown;
   try {

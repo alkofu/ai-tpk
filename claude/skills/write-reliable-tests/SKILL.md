@@ -26,8 +26,6 @@ Pick the narrowest level that proves the behavior. Cheaper tests run faster, bre
 - **Integration** -- test interactions across system boundaries (database, filesystem, HTTP). Use when the boundary itself is the thing that could break.
 - **End-to-end** -- test a critical user workflow through the full stack. Reserve for high-value paths where nothing less gives confidence.
 
-State the chosen level and a brief reason when writing a test. This forces a conscious decision rather than defaulting to whatever is easiest to scaffold.
-
 ## Core Principles
 
 ### 1. Determinism
@@ -76,7 +74,7 @@ Specific guidance:
 - Assert observable outcomes: return values, persisted state, emitted events, HTTP responses.
 - Assert side effects only when they are part of the public contract.
 - For error cases, assert structured fields or error codes rather than exact message strings, unless the wording is user-facing and intentional.
-- Avoid large snapshot assertions unless the output is intentionally stable (e.g., a serialization format). Snapshots of log output or HTML markup break on every cosmetic change.
+- Assert specific fields instead of snapshots over ~20 lines unless the output is a stable serialization format. Snapshots of log output or HTML markup break on every cosmetic change.
 
 ## Process
 
@@ -92,7 +90,7 @@ State clearly:
 
 ### 2. Choose the test level
 
-Pick unit, integration, or e2e using the criteria above. State the choice and the reason.
+Pick unit, integration, or e2e using the criteria above.
 
 ### 3. Map dependencies and control points
 
@@ -115,21 +113,9 @@ Naming: use behavior-based names that read as sentences. `test_expired_token_ret
 
 Use parameterized or table-driven tests when testing the same logic across multiple input/output pairs. This reduces duplication and makes it easy to add edge cases.
 
-### 6. Review for flakiness
+### 6. Review for maintainability
 
-Before considering the test done, check for:
-- Hidden time dependence (timestamps in assertions, timezone assumptions)
-- Sleeps instead of condition-based waiting
-- Order dependence between tests
-- Global shared state mutation
-- Unstable snapshot content
-- Live API calls that should be stubbed
-- Race conditions in async code
-- Port, file, or path collisions with other tests
-
-### 7. Review for maintainability
-
-- Is setup duplicated across tests? Extract a shared helper, but keep it transparent -- helpers that hide the scenario make tests harder to debug.
+- Is setup duplicated across tests? Extract a shared helper. A shared helper must not create resources the test body doesn't name.
 - Are there hard-coded magic values? Name them or parameterize them.
 - Does the test assert too many unrelated things? Split into focused tests.
 - Could someone unfamiliar with the code understand what the test proves by reading it?
@@ -154,19 +140,6 @@ Keep test data small and intentional.
 - Cover edge cases explicitly: empty inputs, null/missing fields, duplicates, invalid input, boundary values.
 - Use factories or builders for test data rather than inlining large object literals. Factories make it easy to vary one field while keeping the rest at sensible defaults.
 
-## Anti-Patterns
-
-Recognizing these patterns helps catch problems before they ship:
-
-- **Order-dependent tests** -- test B passes only after test A. Fix: give each test its own setup.
-- **Shared mutable fixtures** -- a global object modified by multiple tests. Fix: create fresh fixtures per test.
-- **Live network in unit tests** -- a DNS blip breaks the build. Fix: stub external calls.
-- **Exact log-message matching** -- breaks on every rewording. Fix: assert structured fields or log levels.
-- **Giant snapshots** -- a 500-line snapshot where 3 lines matter. Fix: assert the specific values.
-- **Helpers that hide the scenario** -- `setupEverything()` makes debugging impossible. Fix: keep setup visible in the test or use clearly-named, focused helpers.
-- **Retries masking flakiness** -- retrying a flaky test 3 times until it passes. Fix: find and eliminate the non-determinism.
-- **Sleeping to "make it work"** -- `sleep(2)` before asserting. Fix: wait on a condition with a timeout.
-
 ## Review Checklist
 
 Before finalizing any test, confirm:
@@ -181,18 +154,18 @@ Before finalizing any test, confirm:
 - [ ] Is cleanup registered immediately and safe to run multiple times?
 - [ ] Is the test level (unit/integration/e2e) appropriate for what it proves?
 
-## Post-Implementation Self-Check
+## Self-Check
 
-After writing all tests, perform this verification pass before declaring the step complete.
+After writing all tests, run this self-check before declaring the step complete.
 
 **1. Plan coverage check**
-Cross-reference every planned behavior and acceptance criterion against the tests that were actually written. For each planned item, confirm at least one test exercises it. A planned scenario with no test is a gap — go back and fill it before marking done.
+If the task has a plan or acceptance criteria, cross-reference each item against the tests that were actually written. Otherwise check each behavior listed in Process step 1. For each item, confirm at least one test exercises it. An item with no test is a gap — go back and fill it before marking done.
 
 **2. Scope check**
-Review the test file(s) for scope creep. Are any tests exercising behaviors not listed in the plan? If so, evaluate whether they provide clear, justified value or should be removed to keep the scope clean. Err toward removal unless the additional tests prevent a real, foreseeable regression.
+Review the test file(s) for scope creep. Are any tests exercising behaviors not listed in the items from check 1? If so, evaluate whether they provide clear, justified value or should be removed to keep the scope clean. Err toward removal unless the additional tests prevent a real, foreseeable regression.
 
 **3. Placement check**
-Confirm test files are in the location the plan specified — co-located vs. a `tests/` directory, unit vs. integration level. A test in the wrong location may not be picked up by the test runner or may conflict with existing test organization conventions.
+If the plan specifies a test location, confirm the test files are there. Otherwise confirm they follow the repository's existing test layout — co-located vs. a `tests/` directory, unit vs. integration level. A test in the wrong location may not be picked up by the test runner or may conflict with existing test organization conventions.
 
 **4. Execution check**
 Where the environment permits, verify tests run without error. A test that cannot execute due to a missing import, wrong module path, or broken setup provides no value. Fix execution errors before reporting completion.
@@ -207,7 +180,7 @@ If any check reveals a gap, address it before marking the step done. Do not repo
 3. Describe the setup and cleanup approach
 4. Write the test using Arrange / Act / Assert
 5. Briefly explain why the test is reliable
-6. Run the Post-Implementation Self-Check (plan coverage, scope, placement, execution) and report any gaps found and addressed
+6. Run the Self-Check (plan coverage, scope, placement, execution) and report any gaps found and addressed
 
 **When reviewing an existing test:**
 1. Identify flake risks (non-determinism, shared state, timing)

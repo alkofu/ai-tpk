@@ -107,8 +107,9 @@ Anything outside the frontmatter is ignored.
 When you're ready to turn observations into skill improvements, run `/review-observations`.
 That command groups observations by affected skill, proposes concrete edits as literal unified
 diffs, and waits for your approval before changing anything. Pending observations stay until
-you run the command — there is no automatic notification, so run it weekly or after long
-sessions.
+you run the command. At session start, a message reports how many observations and open
+lessons are waiting and which skills have reached three observations, the point at which the
+command offers to file a GitHub issue.
 
 ## Optional reference
 

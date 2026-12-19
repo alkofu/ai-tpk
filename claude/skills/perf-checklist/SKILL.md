@@ -54,4 +54,4 @@ Use the CRITICAL / HIGH / MEDIUM / LOW scale from `~/.claude/references/verdict-
 - **MEDIUM:** missing caching on expensive operations; poor data structures; redundant computation; suboptimal serialization.
 - **LOW:** small allocations in loops; minor query inefficiencies; micro-optimizations.
 
-Distinguish premature optimization from necessary optimization. Consider the real scale and load of the system before raising a finding.
+Before raising a finding, state the data size or request rate it assumes. If the code path stays small at 10x current load, rate the finding LOW or drop it.

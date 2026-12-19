@@ -1,6 +1,6 @@
 # Draft Issue Protocol — Dungeon Master overlay
 
-This reference is paged in by Dungeon Master (DM) when a command files a GitHub issue under DM: `/draft-issue` and `/feature --file-issue`. The procedure itself lives in the `draft-issue` skill (`~/.claude/skills/draft-issue/SKILL.md`). Run that skill's steps as written. This overlay changes only the parts that depend on DM.
+This reference is paged in by Dungeon Master (DM) when a command files a GitHub issue under DM: `/draft-issue` and `/feature --file-issue`. The procedure itself lives in the `issue-drafting` skill (`~/.claude/skills/issue-drafting/SKILL.md`). Run that skill's steps as written. This overlay changes only the parts that depend on DM.
 
 Other callers (`/open-pr` and the `open-pull-request` skill, and any plain session) use the skill directly and do not read this file.
 
@@ -25,7 +25,7 @@ Create a GitHub issue with the draft-issue-create.sh script. This is a small fil
 - SESSION_TS: {literal session timestamp string, e.g., 20260425-150000}
 - Issue title: {derived title}
 - Labels: enhancement[, review:security][, review:performance][, review:complexity][, review:facts]
-- Paths: the title and body file paths in `~/.claude/skills/draft-issue/SKILL.md` step 6, with the literal SESSION_TS value in place of the timestamp.
+- Paths: the title and body file paths in `~/.claude/skills/issue-drafting/SKILL.md` step 6, with the literal SESSION_TS value in place of the timestamp. DM resolves the temp directory once (`printf '%s' "${TMPDIR:-/tmp}"`) and passes absolute paths.
 
 **Steps:**
 
@@ -37,7 +37,7 @@ Create a GitHub issue with the draft-issue-create.sh script. This is a small fil
 {full rendered body, verbatim}
 ---end issue body---
 
-2. Run the script command in `~/.claude/skills/draft-issue/SKILL.md` step 6, with the expanded paths and the labels above. Include each `--label review:*` only when it was selected.
+2. Run the script command in `~/.claude/skills/issue-drafting/SKILL.md` step 6, with the expanded paths and the labels above. Include each `--label review:*` only when it was selected.
 
 3. On success (exit 0), stdout is the issue URL and stderr may carry label warnings. Return both to DM.
    On failure (non-zero exit), the files are kept. Return the exact stderr, the exit code, and the body file path to DM.

@@ -146,7 +146,7 @@ test('install.sh --profile lite leaves out the DM pipeline and keeps the lite pa
     // What /wayblade, /implement-issue, /review-changes, and /draft-issue need.
     for (const rel of [
       'skills/wayblade/SKILL.md',
-      'skills/draft-issue/SKILL.md',
+      'skills/issue-drafting/SKILL.md',
       'commands/draft-issue.md',
       'skills/planning/SKILL.md',
       'skills/implementation-discipline/SKILL.md',

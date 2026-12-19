@@ -15,7 +15,7 @@ If the change affects something running, the PR body needs a `## Post-merge veri
 
 Open the PR without asking about issues. Only when the user explicitly requested an issue be opened, perform the flow defined in the `open-pull-request` skill's `## PR description` section ("Issue filing is opt-in") after the push step (workflow step 7) and before opening the PR (workflow step 8).
 
-Open the PR unlinked, and do not terminate, when any of these happens during the inline `draft-issue` skill run:
+Open the PR unlinked, and do not terminate, when any of these happens during the inline `issue-drafting` skill run:
 
 - The invocation aborts.
 - The invocation is cancelled.

@@ -1,5 +1,5 @@
 ---
-name: draft-issue
+name: issue-drafting
 description: Draft a GitHub issue from a short feature description in the action-item.md format, confirm it with the user, and file it with gh through draft-issue-create.sh. Use when the user asks to draft, file, or create a GitHub issue for a feature or task, or when another command needs a linked issue filed before its work starts.
 ---
 
@@ -90,7 +90,7 @@ Write the title and the body to session-unique temp files. Use the Write tool, n
 - Title file: `${TMPDIR:-/tmp}/draft-issue-title-<timestamp>.txt`, one line, no trailing newline needed.
 - Body file: `${TMPDIR:-/tmp}/draft-issue-body-<timestamp>.md`.
 
-Get `<timestamp>` from `date +%Y%m%d-%H%M%S`, and substitute the literal value into both paths. Shell variables do not persist between tool calls.
+The Write tool does not expand shell syntax, so resolve both parts first, each in its own Bash call. Run `printf '%s' "${TMPDIR:-/tmp}"` for the directory, and `date +%Y%m%d-%H%M%S` for `<timestamp>`. Substitute the literal values into both paths, and use those same absolute paths for the Write calls and the script. Shell variables do not persist between tool calls.
 
 Then run, as a single command:
 
@@ -109,4 +109,4 @@ The script writes to a shared system. The user's confirmation in step 5 covers t
 
 - Make no other changes: no branches, no worktrees, no commits, no other `gh` writes.
 - Do not look up, edit, or comment on an existing issue. This skill only files new issues.
-- The body is verbatim from the description and the answers. Do not invent constraints.
+- Draw the body only from the description and the answers. Do not invent constraints.

@@ -54,7 +54,7 @@ If you only use the plain session and Wayblade paths, install without the Dungeo
 ./install.sh --profile lite
 ```
 
-The lite profile leaves out the pipeline agents (`dungeonmaster`, `askmaw`, `pathfinder`, `bitsmith`, `quill`, `talekeeper`, `everwise`), the commands that only route into them (`/feature`, `/bug`, `/feature-issue`, `/bug-issue`, `/draft-issue`, `/ask`, `/ops`, `/do`, `/brief`, `/resume-session`), and the references only they load. Their descriptions then stay out of every session's context. Everything else is installed: all skills, `/wayblade`, `/implement-issue`, `/review-changes`, the git and PR commands, the reviewers (`ruinor` and the specialists), `tracebloom`, `reisannin`, hooks, and settings. Re-running `./install.sh` without the flag restores the full install.
+The lite profile leaves out the pipeline agents (`dungeonmaster`, `askmaw`, `pathfinder`, `bitsmith`, `quill`, `talekeeper`, `everwise`), the commands that only route into them (`/feature`, `/bug`, `/feature-issue`, `/bug-issue`, `/ask`, `/ops`, `/do`, `/brief`, `/resume-session`), and the references only they load. Their descriptions then stay out of every session's context. Everything else is installed: all skills, `/wayblade`, `/implement-issue`, `/review-changes`, the git and PR commands, the reviewers (`ruinor` and the specialists), `tracebloom`, `reisannin`, hooks, and settings. Re-running `./install.sh` without the flag restores the full install.
 
 ## Scope: User vs. Project
 

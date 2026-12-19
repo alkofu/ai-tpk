@@ -17,6 +17,17 @@ This skill is **mandatory** for:
 
 **Do not** create PRs through other means or skip this workflow.
 
+## Non-Negotiable Requirements
+
+Every PR must:
+1. Use conventional branch naming (`<type>/<description>`)
+2. Have a conventional commit title (`<type>(<scope>): <subject>`)
+3. Be opened as `--draft` (unless explicitly requested otherwise)
+4. Be assigned to `@me` (the user)
+5. Have all changes committed before push
+6. Do exactly one job (see **One job per PR**)
+7. Keep its title and description accurate for as long as it is open (see **Keeping the PR current**)
+
 ## One job per PR
 
 A PR delivers one coherent change that can be reviewed and reverted on its own. Before opening a PR, list the logical changes on the branch. If there is more than one — for example a refactor that enables a feature, then the feature, then its docs migration — split them into one PR per change, ordered so each builds on the one below it, and open them as a stack (see **Stacked PRs**).
@@ -137,6 +148,12 @@ Use the **same format as** `commit-message-guide` **first line**:
 
 **Default**: Set the PR title to the **subject line of the primary commit** on the branch (the one that best describes the whole change). With a lean history (amend/fixup), this is often a **single** commit; if several commits remain, pick one title that summarizes the branch without contradicting them, or tighten history first.
 
+Examples:
+
+- `feat(auth): add oauth callback handler`
+- `fix(api): handle empty pagination cursor`
+- `chore(deps): bump eslint to 9.x`
+
 Avoid: vague titles (`Updates`, `Fix stuff`), past tense (`Added login`), or titles that only list filenames.
 
 ## Branch names (Conventional Branch)
@@ -216,7 +233,7 @@ Closes #N
 
 **Issue filing is opt-in:** The PR is opened unlinked by default. Never ask whether to file an issue. Only when the user's request explicitly asks for an issue to be opened (e.g. "open a PR and file an issue") does the executing agent file a brand-new issue and link it to this PR. This step runs **after workflow step 7 (Push) has succeeded and immediately before workflow step 8 (Open PR)**, so that an aborted earlier step (e.g., step 6's rebase) cannot orphan a freshly-filed issue.
 
-- **Explicit request:** Run the steps in `~/.claude/skills/draft-issue/SKILL.md` directly. The Dungeon Master overlay does not apply here. Append the `Closes #N` line for the returned issue number to the end of the PR body, verbatim. If an upstream closing keyword already exists, do not file another issue.
+- **Explicit request:** Run the steps in `~/.claude/skills/issue-drafting/SKILL.md` directly. The Dungeon Master overlay does not apply here. Append the `Closes #N` line for the returned issue number to the end of the PR body, verbatim. If an upstream closing keyword already exists, do not file another issue.
 - **No explicit request:** Proceed unchanged — the PR is opened with no linked issue and no closing keyword beyond any upstream-supplied ones.
 - **Mid-flow abort/cancel/decline fallback:** The skill stops in three places: its gh-auth pre-flight (step 1, on a non-zero `gh auth status --active`), its confirmation (step 5, if the user declines or cancels), and the creation step (step 6, on a non-zero script exit). When the skill is invoked from `/open-pr`, treat any of these stops as "return control to `/open-pr` and open the PR with no linked issue and no closing keyword." This applies on the caller side only and does not change the skill. No abort, cancel, decline, or gh-auth failure during the skill run may terminate the PR-opening flow.
 - **Standing guardrail:** filing is limited to a brand-new issue; there is no path to look up, search, or enter an existing issue number.
@@ -248,12 +265,10 @@ After push, open with draft + assignee, e.g. `gh pr create --draft --assignee @m
 - [ ] **Synced with main**: Fetched origin, rebased onto `refs/remotes/origin/main`; if conflicts were resolved, `validate-before-pr` was re-run and passed
 - [ ] History is **compact**: prefer `--amend` / `--fixup` + autosquash; new commits only when scope or topic differs
 - [ ] Branch matches `<prefix>/<description>` and Conventional Branch character rules
-- [ ] The PR does exactly one job (see **One job per PR**)
-- [ ] The PR's title and description match its current content (see **Keeping the PR current**)
 - [ ] PR title is a conventional commit subject line (and matches the main commit when single-commit)
 - [ ] PR body follows the lead + `## Changes` (+ optional `## Notes`, + optional `## Post-merge verification`) shape and adds context, not a file inventory
 - [ ] If the task description or commit history contains a closing keyword (`Closes #N` / `Fixes #N` / `Resolves #N` etc.), the PR body includes the matching line at the end (deduplicated if the same keyword appears in multiple sources)
-- [ ] No issue-filing question was asked; an issue was filed only if the user explicitly requested one, in which case the resulting `Closes #N` was injected into the PR body, and if the inline protocol aborted/cancelled/failed the PR was opened unlinked
+- [ ] No issue-filing question was asked; an issue was filed only if the user explicitly requested one, in which case the resulting `Closes #N` was injected into the PR body, and if the inline skill run aborted/cancelled/failed the PR was opened unlinked
 - [ ] PR is opened as a **draft** and **assigned to the user** (`@me` or equivalent)
 - [ ] No AI/tool attribution in title or body
 

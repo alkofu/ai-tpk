@@ -72,9 +72,10 @@ This self-containment constraint applies to everything `install.sh` installs —
 
 ## Project Constitution
 
-This repository has a Project Constitution defining repo-scoped invariants that govern all work here. The two principles:
+This repository has a Project Constitution defining repo-scoped invariants that govern all work here. The three principles:
 
 - **Parallel session isolation:** each session runs in its own worktree. No agent, hook, or artifact writes to a fixed path shared across sessions. Session artifacts are namespaced by `SESSION_TS` or another session-unique ID.
 - **Install-time self-containment:** everything under `claude/` must work after `install.sh` copies it to `~/.claude/`. It must not use relative paths, symlinks, or reads of repo paths.
+- **Public repository hygiene:** this is a public repository with multiple contributors. No committed content (docs, agent and skill files, scripts, code, fixtures, examples, commit messages, PR descriptions) may contain details of a contributor's local machine: file system paths with a real username, configured MCP servers, personal configurations, installed tools, or accounts (usernames, emails, IDs, profiles, tokens), plus hostnames, cluster and context names, and internal URLs. Use invented generic values in examples (`/Users/example/my-repo`, `alice`, `example.com`). The repository's own owner, name, and public URLs are fine.
 
 See `.claude/constitution.md` for the full text, severity rules, and how these principles are enforced.

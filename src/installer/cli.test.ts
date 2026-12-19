@@ -60,6 +60,73 @@ describe('parseArgs', () => {
     assert.ok(calls.some((c) => c.includes("Invalid --profile value 'tiny'")));
   });
 
+  it('defaults the endpoint when only --local-model is passed', () => {
+    const result = parseArgs(['--local-model', 'local-model:latest']);
+    assert.deepStrictEqual(result.localModel, {
+      endpoint: 'http://localhost:11434',
+      model: 'local-model:latest',
+    });
+  });
+
+  it('leaves the model to be detected when only --local-endpoint is passed', () => {
+    const result = parseArgs(['--local-endpoint', 'http://gpu-box:11434']);
+    assert.deepStrictEqual(result.localModel, {
+      endpoint: 'http://gpu-box:11434',
+    });
+  });
+
+  it('returns localModel when both local options are passed', () => {
+    const result = parseArgs([
+      '--local-endpoint',
+      'http://localhost:11434',
+      '--local-model',
+      'local-model:latest',
+    ]);
+    assert.deepStrictEqual(result, {
+      targetAgent: 'claude',
+      profile: 'full',
+      localModel: {
+        endpoint: 'http://localhost:11434',
+        model: 'local-model:latest',
+      },
+    });
+  });
+
+  for (const [name, args, message] of [
+    [
+      '--local-endpoint is not an http(s) URL',
+      ['--local-endpoint', 'localhost:11434', '--local-model', 'm'],
+      'Invalid --local-endpoint value',
+    ],
+    [
+      '--local-endpoint is not a URL at all',
+      ['--local-endpoint', 'not a url', '--local-model', 'm'],
+      'Invalid --local-endpoint value',
+    ],
+    [
+      '--local-model contains whitespace',
+      ['--local-endpoint', 'http://localhost:11434', '--local-model', 'a b'],
+      'Invalid --local-model value',
+    ],
+    ['--local-model is missing a value', ['--local-model'], 'requires a value'],
+  ] as const) {
+    it(`exits 1 when ${name}`, () => {
+      mock.method(process, 'exit', (code: number) => {
+        throw new ExitSentinel(code);
+      });
+      const calls: string[] = [];
+      mock.method(process.stderr, 'write', (chunk: string) => {
+        calls.push(chunk);
+        return true;
+      });
+      assert.throws(
+        () => parseArgs([...args]),
+        (err: unknown) => err instanceof ExitSentinel && err.code === 1,
+      );
+      assert.ok(calls.some((c) => c.includes(message)));
+    });
+  }
+
   it('exits 1 when --target-agent is missing a value', () => {
     mock.method(process, 'exit', (code: number) => {
       throw new ExitSentinel(code);

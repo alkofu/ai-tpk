@@ -5,7 +5,9 @@
 // Not named *.test.ts on purpose: it needs the built bundles in dist/, so it is
 // run by `pnpm run test:install` (which builds first) rather than `pnpm test`.
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import * as http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -164,4 +166,118 @@ test('install.sh --profile lite leaves out the DM pipeline and keeps the lite pa
       );
     }
   });
+});
+
+test('install.sh --local-endpoint and --local-model write the endpoint settings', () => {
+  runInstall(
+    [
+      '--profile',
+      'lite',
+      '--local-endpoint',
+      'http://localhost:11434',
+      '--local-model',
+      'local-model:latest',
+    ],
+    (home) => {
+      const settings = JSON.parse(
+        fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8'),
+      ) as { env: Record<string, string>; hooks: unknown };
+      assert.equal(
+        settings.env['ANTHROPIC_BASE_URL'],
+        'http://localhost:11434',
+      );
+      for (const alias of ['OPUS', 'SONNET', 'HAIKU']) {
+        assert.equal(
+          settings.env[`ANTHROPIC_DEFAULT_${alias}_MODEL`],
+          'local-model:latest',
+        );
+      }
+      assert.equal(settings.env['MODEL_FIT_ADVISOR_DISABLE'], '1');
+      // The template's own settings are still there.
+      assert.ok(settings.hooks);
+    },
+  );
+});
+
+/** Runs install.sh asynchronously so a server in this process can answer it. */
+function runInstallAsync(
+  home: string,
+  args: string[],
+): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    // Same stub as runInstall: a failing `claude` makes the installer skip MCP
+    // registration, so the test never runs a real Claude CLI.
+    const stubBin = path.join(path.dirname(home), 'bin');
+    fs.mkdirSync(stubBin, { recursive: true });
+    const stub = path.join(stubBin, 'claude');
+    fs.writeFileSync(stub, '#!/bin/sh\nexit 1\n');
+    fs.chmodSync(stub, 0o755);
+    const child = spawn('bash', [path.join(repoRoot, 'install.sh'), ...args], {
+      env: {
+        ...process.env,
+        HOME: home,
+        PATH: `${stubBin}${path.delimiter}${process.env['PATH'] ?? ''}`,
+      },
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d: Buffer) => (stdout += d.toString()));
+    child.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
+    child.on('error', reject);
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+}
+
+test('install.sh detects the model from the endpoint when --local-model is absent', async () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tpk-install-smoke-'));
+  const server = http.createServer((req, res) => {
+    res.setHeader('content-type', 'application/json');
+    res.end(
+      req.url === '/api/tags'
+        ? JSON.stringify({ models: [{ name: 'served-model' }] })
+        : '{}',
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const home = path.join(scratch, 'home');
+    fs.mkdirSync(home);
+    const { port } = server.address() as AddressInfo;
+    const result = await runInstallAsync(home, [
+      '--profile',
+      'lite',
+      '--local-endpoint',
+      `http://127.0.0.1:${port}`,
+    ]);
+    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+    const settings = JSON.parse(
+      fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8'),
+    ) as { env: Record<string, string> };
+    assert.equal(settings.env['ANTHROPIC_DEFAULT_OPUS_MODEL'], 'served-model');
+    assert.equal(
+      settings.env['ANTHROPIC_BASE_URL'],
+      `http://127.0.0.1:${port}`,
+    );
+  } finally {
+    server.close();
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test('install.sh installs nothing when the endpoint cannot be asked for its model', async () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'tpk-install-smoke-'));
+  try {
+    const home = path.join(scratch, 'home');
+    fs.mkdirSync(home);
+    // Port 1 has no listener, so the connection is refused straight away.
+    const result = await runInstallAsync(home, [
+      '--local-endpoint',
+      'http://127.0.0.1:1',
+    ]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /--local-model/);
+    assert.deepEqual(fs.readdirSync(home), []);
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
 });

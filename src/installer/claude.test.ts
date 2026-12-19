@@ -250,3 +250,74 @@ describe('LITE_EXCLUDED_PATHS against the real claude/ tree', () => {
     assert.deepEqual(problems, []);
   });
 });
+
+function readSettings(dest: string): Record<string, any> {
+  return JSON.parse(
+    fs.readFileSync(path.join(dest, '.claude', 'settings.json'), 'utf8'),
+  );
+}
+
+describe('installClaudeWhitelist local model', () => {
+  const localModel = {
+    endpoint: 'http://localhost:11434',
+    model: 'local-model:latest',
+  };
+
+  it('writes the endpoint settings into a fresh settings.json', () => {
+    const src = path.join(tmpDir, 'local-fresh-src');
+    const dest = path.join(tmpDir, 'local-fresh-dest');
+    buildFakeClaudeSrc(src, ['settings.json']);
+    installClaudeWhitelist(src, dest, 'full', localModel);
+    const settings = readSettings(dest);
+    assert.equal(settings.fake, 'settings.json');
+    assert.equal(settings.env.ANTHROPIC_BASE_URL, localModel.endpoint);
+    assert.equal(settings.env.ANTHROPIC_DEFAULT_SONNET_MODEL, localModel.model);
+  });
+
+  it('wins over the template and the live file, and keeps other live keys', () => {
+    const src = path.join(tmpDir, 'local-merge-src');
+    const dest = path.join(tmpDir, 'local-merge-dest');
+    buildFakeClaudeSrc(src, ['settings.json']);
+    fs.writeFileSync(
+      path.join(src, 'claude', 'settings.json'),
+      JSON.stringify({
+        env: { KEEP: 'template', ANTHROPIC_DEFAULT_OPUS_MODEL: 'template' },
+      }),
+    );
+    const destSettings = path.join(dest, '.claude', 'settings.json');
+    fs.mkdirSync(path.dirname(destSettings), { recursive: true });
+    fs.writeFileSync(
+      destSettings,
+      JSON.stringify({
+        apiKeyHelper: 'helper.sh',
+        env: { ANTHROPIC_BASE_URL: 'https://old.example.com' },
+      }),
+    );
+    installClaudeWhitelist(src, dest, 'full', localModel);
+    const settings = readSettings(dest);
+    assert.equal(settings.apiKeyHelper, 'helper.sh');
+    assert.equal(settings.env.KEEP, 'template');
+    assert.equal(settings.env.ANTHROPIC_BASE_URL, localModel.endpoint);
+    assert.equal(settings.env.ANTHROPIC_DEFAULT_OPUS_MODEL, localModel.model);
+  });
+
+  it('adds nothing without the option', () => {
+    const src = path.join(tmpDir, 'local-none-src');
+    const dest = path.join(tmpDir, 'local-none-dest');
+    buildFakeClaudeSrc(src, ['settings.json']);
+    installClaudeWhitelist(src, dest);
+    assert.equal(readSettings(dest).env, undefined);
+  });
+
+  it('leaves the endpoint settings in place on a later install without the option', () => {
+    const src = path.join(tmpDir, 'local-sticky-src');
+    const dest = path.join(tmpDir, 'local-sticky-dest');
+    buildFakeClaudeSrc(src, ['settings.json']);
+    installClaudeWhitelist(src, dest, 'full', localModel);
+    installClaudeWhitelist(src, dest);
+    assert.equal(
+      readSettings(dest).env.ANTHROPIC_BASE_URL,
+      localModel.endpoint,
+    );
+  });
+});

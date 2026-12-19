@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import { c } from './colors.js';
 import { installPath } from './fs-utils.js';
 import { installMergedJson } from './settings.js';
+import { localModelSettings, type LocalModel } from './local-model.js';
 import {
   CLAUDE_WHITELIST_DIRS,
   CLAUDE_WHITELIST_FILES,
@@ -15,6 +16,7 @@ export function installClaudeWhitelist(
   scriptDir: string,
   destRoot: string = os.homedir(),
   profile: InstallProfile = 'full',
+  localModel?: LocalModel,
 ): void {
   const claudeSrc = path.join(scriptDir, 'claude');
 
@@ -47,7 +49,11 @@ export function installClaudeWhitelist(
       const stat = fs.statSync(fileSrc);
       if (stat.isFile()) {
         if (fileName === 'settings.json') {
-          installMergedJson(fileSrc, fileDest);
+          installMergedJson(
+            fileSrc,
+            fileDest,
+            localModel ? localModelSettings(localModel) : undefined,
+          );
         } else {
           installPath(fileSrc, fileDest);
         }

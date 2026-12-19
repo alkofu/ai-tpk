@@ -8,22 +8,13 @@ description: Complexity and over-engineering review checklist covering YAGNI, ab
 
 Apply this checklist to the changed code (or to a plan, in plan-review mode). Report findings using the `code-review` skill's contract. Ground every complexity claim in a metric or a cited location, not opinion.
 
-## When it applies
-
-- Large refactors across several files or systems
-- New abstractions, frameworks, or architectural patterns
-- Plans whose machinery looks heavier than the requirement
-- Legacy code that could be simplified
-
 Skip it for small fixes, simple features, and work that already follows an established pattern.
 
 ## Principles
 
 - **YAGNI.** Do not build for requirements that are not in scope yet.
-- **Concrete over general.** Solve the specific problem first.
 - **Duplication threshold.** Require 3 or more real instances before abstracting.
 - **Data over logic.** Prefer data structures that remove conditional logic.
-- **Working beats perfect.** Simple and working is the bar.
 
 ## Plan review (when the request asks for plan review)
 
@@ -48,7 +39,7 @@ Flag a metric when it crosses its threshold, and cite which one and by how much:
 | Abstraction depth (indirection from entry to business logic) | above 4 |
 | Files needed to understand one feature | above 5 |
 | Configuration options per code path | above 10 |
-| Public surface versus implementation | interface much larger than implementation |
+| Public surface versus implementation | exported symbols more than 2x internal functions |
 | Concepts a contributor must learn per feature | above 5 |
 
 ## Dependency graph
@@ -91,4 +82,4 @@ Every proposal must include:
 - **Rollback:** how to revert if it causes regressions.
 - **Before and after metrics:** the threshold table values above, for each one that applies.
 
-Target a meaningful reduction (50% or more where the baseline justifies it). A smaller reduction is valid when the code is already lean.
+State the reduction for each metric as a percentage.

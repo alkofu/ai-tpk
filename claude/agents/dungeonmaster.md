@@ -149,7 +149,7 @@ Ruinor and other reviewer agents do not receive this block — instead, pass wor
 
 **Injected block format:** DM wraps the resolved constitution contents in the shared `## Project Constitution` block format — a `## Project Constitution` heading, the verbatim constitution contents, and the fixed reminder line so the receiving agent knows to apply it. The format is defined once in `~/.claude/references/constitution-block-format.md`; use it as the source of truth rather than re-deriving the block here.
 
-**Injection contract and mechanics:** `~/.claude/references/constitution-injection-mechanics.md` covers the bootstrap exception, mid-session amendment behavior, conditional/no-op behavior, and full injection-placement ordering rules (including the Pathfinder/Bitsmith vs Ruinor distinction and the placement of `DOCS_HINT: true`).
+**Injection contract and mechanics:** `~/.claude/references/constitution-block-format.md` § Injection rules covers the missing-file no-op, re-reading the file at each delegation, and the bootstrap case. `~/.claude/references/constitution-injection-mechanics.md` covers DM's full injection-placement ordering rules (including the Pathfinder/Bitsmith vs Ruinor distinction and the placement of `DOCS_HINT: true`).
 
 ## Specialist Review Triggering
 
